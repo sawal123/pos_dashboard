@@ -31,9 +31,13 @@ final class MailDiagnoseCommand extends Command
         $fromName = (string) config('mail.from.name', '');
         $smtpConfig = (array) config('mail.mailers.smtp', []);
 
+        $appUrl = (string) config('app.url');
         $this->line('Resolved mail configuration');
         $this->line('  APP_ENV: '.(string) config('app.env'));
-        $this->line('  APP_URL: '.(string) config('app.url'));
+        $this->line('  APP_URL: '.$appUrl);
+        if (! preg_match('/^https?:\/\/[^\/:\s]+/i', $appUrl) || preg_match('/^https?:https?:/i', $appUrl)) {
+            $this->warn("  WARNING: APP_URL ('{$appUrl}') has a malformed scheme prefix! Fix APP_URL in .env (e.g. APP_URL=https://pos.eradig.my.id).");
+        }
         $this->line('  MAIL_MAILER (default): '.$defaultMailer);
         $this->line('  AUTH_OTP_MAILER: '.$otpMailer);
         $this->line('  MAIL_FROM_ADDRESS: '.($fromAddress !== '' ? $fromAddress : '<fg=red>EMPTY</>'));

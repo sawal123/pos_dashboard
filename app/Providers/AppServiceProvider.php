@@ -40,13 +40,26 @@ class AppServiceProvider extends ServiceProvider
 
     private function configurePasswordResetUrl(): void
     {
-        $buildResetUrl = static function (mixed $notifiable, string $token): string {
+        $normalizeBaseUrl = static function (string $rawUrl): string {
+            $trimmed = trim($rawUrl);
+            // Guard against common .env paste typos such as `http:https://domain.tld`
+            $cleaned = (string) preg_replace('/^(?:https?:\/\/|https?:)+(https?:\/\/)/i', '$1', $trimmed);
+            if ($cleaned !== '' && ! preg_match('/^https?:\/\//i', $cleaned)) {
+                $cleaned = 'https://'.ltrim($cleaned, '/');
+            }
+
+            return rtrim($cleaned, '/');
+        };
+
+        $buildResetUrl = static function (mixed $notifiable, string $token) use ($normalizeBaseUrl): string {
             $path = route('password.reset', [
                 'token' => $token,
                 'email' => $notifiable->getEmailForPasswordReset(),
             ], false);
 
-            return rtrim((string) (config('auth.password_reset_url') ?: config('app.url')), '/').$path;
+            $baseUrl = $normalizeBaseUrl((string) (config('auth.password_reset_url') ?: config('app.url')));
+
+            return $baseUrl.$path;
         };
 
         ResetPassword::createUrlUsing($buildResetUrl);

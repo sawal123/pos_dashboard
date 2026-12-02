@@ -129,4 +129,24 @@ class PasswordResetTest extends TestCase
             return true;
         });
     }
+
+    public function test_reset_password_url_sanitizes_malformed_double_scheme_app_url(): void
+    {
+        Notification::fake();
+        config(['app.url' => 'http:https://pos.eradig.my.id/']);
+
+        $user = User::factory()->create(['email' => 'sawalinto@gmail.com']);
+
+        $this->post(route('password.request'), ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+            $mail = $notification->toMail($user);
+            $url = (string) $mail->viewData['url'];
+
+            $this->assertStringStartsWith('https://pos.eradig.my.id/reset-password/'.$notification->token, $url);
+            $this->assertStringNotContainsString('http:https://', $url);
+
+            return true;
+        });
+    }
 }
