@@ -420,14 +420,239 @@
                 openModal(expenseModal);
             }
 
-            if (dateSelect && customDateContainer) {
-                dateSelect.onchange = () => {
-                    if (dateSelect.value === 'custom') {
-                        customDateContainer.classList.remove('hidden');
-                    } else {
-                        customDateContainer.classList.add('hidden');
+            // Expense Category Dropdown & Manual Toggle
+            const categorySelect = document.getElementById('expenseCategorySelect');
+            const categoryManualInput = document.getElementById('expenseCategoryManualInput');
+            const categoryHiddenInput = document.getElementById('expenseCategory');
+            const categoryDropdownWrapper = document.getElementById('expenseCategoryDropdownWrapper');
+            const categoryManualWrapper = document.getElementById('expenseCategoryManualWrapper');
+            const toggleManualBtn = document.getElementById('toggleManualExpenseCategoryBtn');
+            const cancelManualBtn = document.getElementById('cancelManualExpenseCategoryBtn');
+
+            function syncCategoryHiddenValue() {
+                if (!categoryHiddenInput) return;
+                if (categoryManualWrapper && !categoryManualWrapper.classList.contains('hidden')) {
+                    categoryHiddenInput.value = categoryManualInput ? categoryManualInput.value.trim() : '';
+                } else if (categorySelect) {
+                    categoryHiddenInput.value = (categorySelect.value === '__custom__') ? '' : categorySelect.value;
+                }
+            }
+
+            function switchToManualCategory(focus = true) {
+                if (!categoryDropdownWrapper || !categoryManualWrapper) return;
+                categoryDropdownWrapper.classList.add('hidden');
+                categoryManualWrapper.classList.remove('hidden');
+                if (toggleManualBtn) toggleManualBtn.textContent = 'Pilih Dropdown';
+                if (categorySelect) {
+                    categorySelect.removeAttribute('required');
+                    categorySelect.value = '__custom__';
+                }
+                if (categoryManualInput) {
+                    categoryManualInput.setAttribute('required', 'required');
+                    if (focus) categoryManualInput.focus();
+                }
+                syncCategoryHiddenValue();
+                if (typeof lucide !== 'undefined') lucide.createIcons();
+            }
+
+            function switchToDropdownCategory() {
+                if (!categoryDropdownWrapper || !categoryManualWrapper) return;
+                categoryManualWrapper.classList.add('hidden');
+                categoryDropdownWrapper.classList.remove('hidden');
+                if (toggleManualBtn) toggleManualBtn.textContent = 'Ketik Manual';
+                if (categoryManualInput) {
+                    categoryManualInput.removeAttribute('required');
+                }
+                if (categorySelect) {
+                    categorySelect.setAttribute('required', 'required');
+                    if (categorySelect.value === '__custom__') {
+                        categorySelect.value = '';
                     }
-                };
+                    categorySelect.focus();
+                }
+                syncCategoryHiddenValue();
+            }
+
+            if (categorySelect) {
+                categorySelect.addEventListener('change', () => {
+                    if (categorySelect.value === '__custom__') {
+                        switchToManualCategory(true);
+                    } else {
+                        syncCategoryHiddenValue();
+                    }
+                });
+            }
+
+            if (categoryManualInput) {
+                categoryManualInput.addEventListener('input', () => {
+                    syncCategoryHiddenValue();
+                });
+            }
+
+            if (toggleManualBtn) {
+                toggleManualBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (categoryManualWrapper && !categoryManualWrapper.classList.contains('hidden')) {
+                        switchToDropdownCategory();
+                    } else {
+                        switchToManualCategory(true);
+                    }
+                });
+            }
+
+            if (cancelManualBtn) {
+                cancelManualBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    switchToDropdownCategory();
+                });
+            }
+
+            const expenseForm = expenseModal ? expenseModal.querySelector('form') : null;
+            if (expenseForm) {
+                expenseForm.addEventListener('submit', () => {
+                    syncCategoryHiddenValue();
+                });
+            }
+
+            // Flatpickr Date / Range Picker Sync
+            const flatpickrInput = document.getElementById('cashFlatpickrDateRange');
+            const filterStartDate = document.getElementById('cashStartDate');
+            const filterEndDate = document.getElementById('cashEndDate');
+            const clearFlatpickrBtn = document.getElementById('clearCashFlatpickrBtn');
+
+            function parseYmdLocal(ymd) {
+                if (!ymd || typeof ymd !== 'string') return null;
+                const parts = ymd.split('-').map(Number);
+                if (parts.length !== 3 || parts.some(isNaN)) return null;
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            }
+
+            function formatYmdLocal(dateObj) {
+                if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '';
+                const y = dateObj.getFullYear();
+                const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+                const d = String(dateObj.getDate()).padStart(2, '0');
+                return `${y}-${m}-${d}`;
+            }
+
+            function updateClearBtnVisibility() {
+                if (!clearFlatpickrBtn || !dateSelect) return;
+                clearFlatpickrBtn.classList.toggle('hidden', dateSelect.value !== 'custom');
+            }
+
+            if (window.__cashFlatpickr) {
+                try {
+                    window.__cashFlatpickr.destroy();
+                } catch (_) {}
+                window.__cashFlatpickr = null;
+            }
+
+            let fpInstance = null;
+            let isProgrammaticDateSync = false;
+
+            if (flatpickrInput && typeof flatpickr !== 'undefined') {
+                const idLocale = (flatpickr.l10ns && flatpickr.l10ns.id)
+                    ? Object.assign({}, flatpickr.l10ns.id, { rangeSeparator: ' - ' })
+                    : { rangeSeparator: ' - ' };
+
+                fpInstance = flatpickr(flatpickrInput, {
+                    mode: 'range',
+                    dateFormat: 'd M Y',
+                    locale: idLocale,
+                    allowInput: false,
+                    disableMobile: true,
+                    onChange: function(selectedDates) {
+                        if (isProgrammaticDateSync) return;
+                        if (selectedDates.length >= 1) {
+                            if (dateSelect) {
+                                dateSelect.value = 'custom';
+                            }
+                            const startStr = formatYmdLocal(selectedDates[0]);
+                            const endStr = formatYmdLocal(selectedDates[1] || selectedDates[0]);
+                            if (filterStartDate) filterStartDate.value = startStr;
+                            if (filterEndDate) filterEndDate.value = endStr;
+                            updateClearBtnVisibility();
+                        }
+                    },
+                    onClose: function(selectedDates, _dateStr, instance) {
+                        if (isProgrammaticDateSync) return;
+                        if (selectedDates.length === 1 && dateSelect && dateSelect.value === 'custom') {
+                            const singleYmd = formatYmdLocal(selectedDates[0]);
+                            if (filterStartDate) filterStartDate.value = singleYmd;
+                            if (filterEndDate) filterEndDate.value = singleYmd;
+                            isProgrammaticDateSync = true;
+                            instance.setDate([selectedDates[0]], false);
+                            isProgrammaticDateSync = false;
+                        }
+                    }
+                });
+
+                window.__cashFlatpickr = fpInstance;
+            }
+
+            function syncPresetToFlatpickr(preset, openOnCustomEmpty = false) {
+                if (!fpInstance || !flatpickrInput) return;
+                const todayBase = parseYmdLocal(flatpickrInput.dataset.today) || new Date();
+                isProgrammaticDateSync = true;
+
+                if (preset === 'today') {
+                    fpInstance.setDate([todayBase], false);
+                    if (filterStartDate) filterStartDate.value = '';
+                    if (filterEndDate) filterEndDate.value = '';
+                } else if (preset === '7d' || preset === '7days') {
+                    const start = new Date(todayBase);
+                    start.setDate(start.getDate() - 6);
+                    fpInstance.setDate([start, todayBase], false);
+                    if (filterStartDate) filterStartDate.value = '';
+                    if (filterEndDate) filterEndDate.value = '';
+                } else if (preset === '30d' || preset === '30days') {
+                    const start = new Date(todayBase);
+                    start.setDate(start.getDate() - 29);
+                    fpInstance.setDate([start, todayBase], false);
+                    if (filterStartDate) filterStartDate.value = '';
+                    if (filterEndDate) filterEndDate.value = '';
+                } else if (preset === 'all') {
+                    fpInstance.clear(false);
+                    if (filterStartDate) filterStartDate.value = '';
+                    if (filterEndDate) filterEndDate.value = '';
+                } else if (preset === 'custom') {
+                    const sDate = filterStartDate ? parseYmdLocal(filterStartDate.value) : null;
+                    const eDate = filterEndDate ? parseYmdLocal(filterEndDate.value) : null;
+                    if (sDate && eDate) {
+                        if (formatYmdLocal(sDate) === formatYmdLocal(eDate)) {
+                            fpInstance.setDate([sDate], false);
+                        } else {
+                            fpInstance.setDate([sDate, eDate], false);
+                        }
+                    } else if (sDate) {
+                        fpInstance.setDate([sDate], false);
+                    } else if (eDate) {
+                        fpInstance.setDate([eDate], false);
+                    } else {
+                        fpInstance.clear(false);
+                        if (openOnCustomEmpty) {
+                            setTimeout(() => fpInstance.open(), 20);
+                        }
+                    }
+                }
+
+                isProgrammaticDateSync = false;
+                updateClearBtnVisibility();
+            }
+
+            if (dateSelect) {
+                dateSelect.addEventListener('change', () => {
+                    syncPresetToFlatpickr(dateSelect.value, true);
+                });
+                syncPresetToFlatpickr(dateSelect.value, false);
+            }
+
+            if (clearFlatpickrBtn) {
+                clearFlatpickrBtn.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (dateSelect) dateSelect.value = 'all';
+                    syncPresetToFlatpickr('all', false);
+                });
             }
 
             // Drawer elements

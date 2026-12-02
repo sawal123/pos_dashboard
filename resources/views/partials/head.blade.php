@@ -666,14 +666,23 @@
         font-weight: 700 !important;
         text-transform: uppercase !important;
     }
+    .flatpickr-days {
+        width: 307.875px !important;
+    }
+    .dayContainer {
+        width: 307.875px !important;
+        min-width: 307.875px !important;
+        max-width: 307.875px !important;
+    }
     .flatpickr-day {
         border-radius: 0.5rem !important;
         color: #1e293b !important;
         font-size: 0.8rem !important;
         font-weight: 500 !important;
-        height: 34px !important;
-        line-height: 34px !important;
-        max-width: 36px !important;
+        height: 36px !important;
+        line-height: 36px !important;
+        flex-basis: 14.2857143% !important;
+        max-width: 39px !important;
     }
     .flatpickr-day:hover,
     .flatpickr-day:focus {

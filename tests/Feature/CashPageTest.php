@@ -776,6 +776,38 @@ class CashPageTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/id="tab(Ledgers|Expenses)"[^>]*tabindex="-1"/', $contentExp);
     }
 
+    public function test_52_cash_filter_bar_renders_flatpickr_date_range_picker(): void
+    {
+        [$user, $business] = $this->makeUserWithBusiness();
+
+        $response = $this->actingAs($user)->get(route('cash.index'));
+        $response->assertOk();
+        $response->assertSee('id="cashFlatpickrDateRange"', false);
+        $response->assertSee('id="cashStartDate"', false);
+        $response->assertSee('id="cashEndDate"', false);
+        $response->assertSee('id="clearCashFlatpickrBtn"', false);
+        $response->assertSee('Pilih Tanggal');
+    }
+
+    public function test_53_expense_modal_renders_category_dropdown_and_manual_input(): void
+    {
+        [$user, $business] = $this->makeUserWithBusiness();
+
+        $response = $this->actingAs($user)->get(route('cash.index'));
+        $response->assertOk();
+        $response->assertSee('id="expenseCategorySelect"', false);
+        $response->assertSee('id="expenseCategoryManualInput"', false);
+        $response->assertSee('id="toggleManualExpenseCategoryBtn"', false);
+        $response->assertSee('Operasional');
+        $response->assertSee('Bahan Baku');
+        $response->assertSee('Sewa & Utilitas');
+        $response->assertSee('Gaji & Upah');
+        $response->assertSee('Perlengkapan');
+        $response->assertSee('Pemasaran');
+        $response->assertSee('Lainnya');
+        $response->assertSee('+ Ketik Manual...');
+    }
+
     // ============================================================
     // Helpers
     // ============================================================

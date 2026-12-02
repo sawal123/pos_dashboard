@@ -304,4 +304,70 @@ class PlatformUserManagementTest extends TestCase
 
         $this->actingAs($regularUser)->get("/platform/users/{$targetUser->id}")->assertForbidden();
     }
+
+    /**
+     * Platform Admin can create a new user account.
+     */
+    public function test_platform_admin_can_create_new_user(): void
+    {
+        $admin = User::factory()->platformAdmin()->create();
+
+        $response = $this->actingAs($admin)->post('/platform/users', [
+            'name' => 'Pengguna Baru Platform',
+            'email' => 'pengguna.baru@platform.test',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+            'is_platform_admin' => 0,
+            'verify_email' => 1,
+        ]);
+
+        $response->assertRedirect('/platform/users');
+        $response->assertSessionHas('status');
+
+        $this->assertDatabaseHas('users', [
+            'name' => 'Pengguna Baru Platform',
+            'email' => 'pengguna.baru@platform.test',
+            'is_platform_admin' => false,
+        ]);
+
+        $newUser = User::where('email', 'pengguna.baru@platform.test')->first();
+        $this->assertNotNull($newUser->email_verified_at);
+    }
+
+    /**
+     * Platform Admin can fetch user detail JSON for modal preview.
+     */
+    public function test_platform_admin_can_fetch_user_detail_json(): void
+    {
+        $admin = User::factory()->platformAdmin()->create();
+        $targetUser = User::factory()->create([
+            'name' => 'Modal Target User',
+            'email' => 'modal.target@example.com',
+        ]);
+        $business = Business::factory()->create(['name' => 'Modal Store']);
+        $business->users()->attach($targetUser->id, ['role' => Business::ROLE_OWNER]);
+
+        $response = $this->actingAs($admin)->getJson("/platform/users/{$targetUser->id}/detail");
+
+        $response->assertOk();
+        $response->assertJsonPath('id', $targetUser->id);
+        $response->assertJsonPath('name', 'Modal Target User');
+        $response->assertJsonPath('email', 'modal.target@example.com');
+        $response->assertJsonPath('businesses.0.name', 'Modal Store');
+    }
+
+    /**
+     * Non-admin cannot create user via platform.
+     */
+    public function test_non_admin_cannot_create_user(): void
+    {
+        $regularUser = User::factory()->create();
+
+        $this->actingAs($regularUser)->post('/platform/users', [
+            'name' => 'Hacker User',
+            'email' => 'hacker@test.com',
+            'password' => 'password123',
+            'password_confirmation' => 'password123',
+        ])->assertForbidden();
+    }
 }

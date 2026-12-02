@@ -284,30 +284,78 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {{-- Kategori --}}
+                        @php
+                            $presetCategories = [
+                                'Operasional',
+                                'Bahan Baku',
+                                'Sewa & Utilitas',
+                                'Gaji & Upah',
+                                'Perlengkapan',
+                                'Pemasaran',
+                                'Lainnya',
+                            ];
+                            $oldCategory = old('category');
+                            $isCustomOldCategory = !empty($oldCategory) && !in_array($oldCategory, $presetCategories, true);
+                        @endphp
                         <div>
-                            <label for="expenseCategory" class="block text-xs font-semibold text-slate-600 dark:text-slate-400 mb-1.5">Kategori</label>
-                            <div class="relative">
-                                <input
-                                    type="text"
-                                    id="expenseCategory"
-                                    name="category"
-                                    list="expenseCategorySuggestions"
-                                    value="{{ old('category') }}"
-                                    required
-                                    maxlength="255"
-                                    placeholder="Pilih atau ketik kategori..."
-                                    class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                            <div class="flex items-center justify-between mb-1.5">
+                                <label for="expenseCategorySelect" class="block text-xs font-semibold text-slate-600 dark:text-slate-400">Kategori</label>
+                                <button
+                                    type="button"
+                                    id="toggleManualExpenseCategoryBtn"
+                                    class="text-[11px] text-indigo-600 dark:text-indigo-400 hover:underline font-medium transition-colors"
                                 >
-                                <datalist id="expenseCategorySuggestions">
-                                    <option value="Operasional">
-                                    <option value="Bahan Baku">
-                                    <option value="Sewa & Utilitas">
-                                    <option value="Gaji & Upah">
-                                    <option value="Perlengkapan">
-                                    <option value="Pemasaran">
-                                    <option value="Lainnya">
-                                </datalist>
+                                    {{ $isCustomOldCategory ? 'Pilih Dropdown' : 'Ketik Manual' }}
+                                </button>
                             </div>
+
+                            {{-- Dropdown Mode --}}
+                            <div id="expenseCategoryDropdownWrapper" class="{{ $isCustomOldCategory ? 'hidden' : '' }}">
+                                <select
+                                    id="expenseCategorySelect"
+                                    class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors cursor-pointer"
+                                    {{ $isCustomOldCategory ? '' : 'required' }}
+                                >
+                                    <option value="" disabled {{ empty($oldCategory) ? 'selected' : '' }}>Pilih kategori...</option>
+                                    @foreach($presetCategories as $preset)
+                                        <option value="{{ $preset }}" {{ $oldCategory === $preset ? 'selected' : '' }}>{{ $preset }}</option>
+                                    @endforeach
+                                    <option value="__custom__">+ Ketik Manual...</option>
+                                </select>
+                            </div>
+
+                            {{-- Manual Input Mode --}}
+                            <div id="expenseCategoryManualWrapper" class="{{ $isCustomOldCategory ? '' : 'hidden' }}">
+                                <div class="relative">
+                                    <input
+                                        type="text"
+                                        id="expenseCategoryManualInput"
+                                        value="{{ $isCustomOldCategory ? $oldCategory : '' }}"
+                                        placeholder="Ketik nama kategori..."
+                                        maxlength="255"
+                                        class="w-full h-10 pl-3.5 pr-8 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                                        {{ $isCustomOldCategory ? 'required' : '' }}
+                                    >
+                                    <button
+                                        type="button"
+                                        id="cancelManualExpenseCategoryBtn"
+                                        title="Kembali ke pilihan dropdown"
+                                        class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition-colors"
+                                    >
+                                        <i data-lucide="x" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            {{-- Actual form input submitted to server --}}
+                            <input
+                                type="hidden"
+                                id="expenseCategory"
+                                name="category"
+                                value="{{ $oldCategory }}"
+                                required
+                            >
+
                             @if($expenseErrors->has('category'))
                                 <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $expenseErrors->first('category') }}</p>
                             @endif

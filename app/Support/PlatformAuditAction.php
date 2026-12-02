@@ -32,6 +32,8 @@ class PlatformAuditAction
     public const PAYMENT_DELETED = 'payment.deleted';
 
     // User actions
+    public const USER_CREATED = 'user.created';
+
     public const USER_UPDATED = 'user.updated';
 
     public const USER_DELETED = 'user.deleted';
@@ -100,6 +102,7 @@ class PlatformAuditAction
             self::SUBSCRIPTION_DELETED => 'Langganan Dihapus',
             self::PAYMENT_STATUS_OVERRIDDEN => 'Status Pembayaran Diubah',
             self::PAYMENT_DELETED => 'Pembayaran Dihapus',
+            self::USER_CREATED => 'Pengguna Dibuat',
             self::USER_UPDATED => 'Pengguna Diperbarui',
             self::USER_DELETED => 'Pengguna Dihapus',
             self::SUBSCRIPTION_PLAN_CREATED => 'Paket Langganan Dibuat',
@@ -137,6 +140,7 @@ class PlatformAuditAction
             self::SUBSCRIPTION_DELETED => self::label(self::SUBSCRIPTION_DELETED),
             self::PAYMENT_STATUS_OVERRIDDEN => self::label(self::PAYMENT_STATUS_OVERRIDDEN),
             self::PAYMENT_DELETED => self::label(self::PAYMENT_DELETED),
+            self::USER_CREATED => self::label(self::USER_CREATED),
             self::USER_UPDATED => self::label(self::USER_UPDATED),
             self::USER_DELETED => self::label(self::USER_DELETED),
             self::SUBSCRIPTION_PLAN_CREATED => self::label(self::SUBSCRIPTION_PLAN_CREATED),
@@ -201,7 +205,9 @@ class PlatformAuditAction
             self::BUSINESS_REACTIVATED,
             self::SUBSCRIPTION_CLOUD_ACTIVATED,
             self::SUBSCRIPTION_CLOUD_RENEWED,
+            self::SUBSCRIPTION_PLAN_CREATED,
             self::SUBSCRIPTION_PRICE_CREATED,
+            self::USER_CREATED,
             self::DEVICE_REACTIVATED => 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200/80 dark:border-emerald-800',
 
             self::BUSINESS_SUSPENDED,

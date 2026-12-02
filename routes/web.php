@@ -11,10 +11,10 @@ use App\Http\Controllers\Dashboard\CustomersController;
 use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\Dashboard\DevicesController;
 use App\Http\Controllers\Dashboard\DiningTablesController;
-use App\Http\Controllers\Dashboard\PaymentMethodsController;
 use App\Http\Controllers\Dashboard\GuideChatController;
 use App\Http\Controllers\Dashboard\LaundryOrdersController;
 use App\Http\Controllers\Dashboard\OutletsController;
+use App\Http\Controllers\Dashboard\PaymentMethodsController;
 use App\Http\Controllers\Dashboard\PosController;
 use App\Http\Controllers\Dashboard\ProductsController;
 use App\Http\Controllers\Dashboard\PromosController;
@@ -619,6 +619,10 @@ Route::prefix('platform')
 
         // ADMIN-04 — Platform User Management
         Route::get('users', [PlatformUsersController::class, 'index'])->name('users.index');
+        Route::post('users', [PlatformUsersController::class, 'store'])
+            ->middleware('throttle:platform-admin-mutations')
+            ->name('users.store');
+        Route::get('users/{user}/detail', [PlatformUsersController::class, 'detail'])->name('users.detail');
         Route::get('users/{user}', [PlatformUsersController::class, 'show'])->name('users.show');
         Route::patch('users/{user}', [PlatformUsersController::class, 'update'])
             ->middleware('throttle:platform-admin-mutations')
