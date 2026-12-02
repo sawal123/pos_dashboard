@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\AuthIdentity;
+use App\Models\PendingRegistration;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -10,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class PasswordRecoveryTest extends TestCase
@@ -204,6 +206,80 @@ class PasswordRecoveryTest extends TestCase
                 'message' => 'Jika akun memenuhi syarat, instruksi pemulihan telah dikirim.',
             ]);
 
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+    }
+
+    public function test_legacy_manual_account_with_null_password_login_flag_can_reset_password(): void
+    {
+        Notification::fake();
+        $user = User::factory()->create([
+            'email' => 'legacy-owner@example.com',
+            'password_login_enabled' => null,
+        ]);
+
+        $this->post(route('password.request'), ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+            $this->post(route('password.update'), [
+                'token' => $notification->token,
+                'email' => $user->email,
+                'password' => 'NewStrongPassword123!',
+                'password_confirmation' => 'NewStrongPassword123!',
+            ])->assertSessionHasNoErrors();
+
+            return true;
+        });
+
+        $this->assertTrue((bool) $user->fresh()->password_login_enabled);
+    }
+
+    public function test_web_registered_unverified_account_can_reset_and_verify_email(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create([
+            'email' => 'web-unverified@example.com',
+            'password_login_enabled' => true,
+        ]);
+
+        $this->post(route('password.request'), ['email' => $user->email]);
+
+        Notification::assertSentTo($user, ResetPassword::class, function (ResetPassword $notification) use ($user): bool {
+            $this->post(route('password.update'), [
+                'token' => $notification->token,
+                'email' => $user->email,
+                'password' => 'NewStrongPassword123!',
+                'password_confirmation' => 'NewStrongPassword123!',
+            ])->assertSessionHasNoErrors();
+
+            return true;
+        });
+
+        $this->assertNotNull($user->fresh()->email_verified_at);
+    }
+
+    public function test_unprovisioned_pending_registration_cannot_bypass_otp_via_password_reset(): void
+    {
+        Notification::fake();
+        $user = User::factory()->unverified()->create([
+            'email' => 'pending-otp@example.com',
+            'password_login_enabled' => true,
+        ]);
+
+        PendingRegistration::create([
+            'id' => (string) Str::uuid(),
+            'user_id' => $user->id,
+            'normalized_email' => $user->email,
+            'idempotency_key_hash' => hash('sha256', 'pending-otp-reset'),
+            'request_fingerprint' => hash('sha256', 'pending-otp-payload'),
+            'business_name_intent' => 'Pending Store',
+            'status' => PendingRegistration::STATUS_PENDING_EMAIL,
+            'provisioning_status' => PendingRegistration::PROVISIONING_PENDING,
+        ]);
+
+        $this->postJson('/api/v2/auth/password/forgot', ['email' => $user->email])
+            ->assertStatus(202);
+
+        Notification::assertNothingSent();
         $this->assertDatabaseCount('password_reset_tokens', 0);
     }
 }

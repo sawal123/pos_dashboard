@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
@@ -129,11 +130,17 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
 
     public function sendPasswordResetNotification($token): void
     {
+        $recovery = app(PasswordRecoveryService::class);
+
         if (! app(PasswordRecoveryPolicy::class)->isEligible($this)) {
+            $recovery->revokeResetToken($this);
+            Log::info('Password reset email skipped: account is not eligible for password recovery.', [
+                'user_id' => $this->getAuthIdentifier(),
+                'password_login_enabled' => $this->password_login_enabled,
+            ]);
+
             return;
         }
-
-        $recovery = app(PasswordRecoveryService::class);
 
         try {
             $recovery->assertSafeDelivery();
@@ -142,6 +149,12 @@ class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             // Password Broker creates its token before invoking this method.
             // Remove it if delivery configuration or the provider fails.
             $recovery->revokeResetToken($this);
+
+            Log::error('Password reset email delivery failed.', [
+                'user_id' => $this->getAuthIdentifier(),
+                'mailer' => config('mail.default'),
+                'error' => $exception->getMessage(),
+            ]);
 
             throw $exception;
         }

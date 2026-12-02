@@ -330,7 +330,12 @@ class DummyDataSeeder extends Seeder
     {
         return User::updateOrCreate(
             ['email' => $email],
-            ['name' => $name, 'email_verified_at' => now(), 'password' => 'password'],
+            [
+                'name' => $name,
+                'email_verified_at' => now(),
+                'password' => 'password',
+                'password_login_enabled' => true,
+            ],
         );
     }
 

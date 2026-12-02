@@ -23,6 +23,7 @@ class UserSeeder extends Seeder
                 'email' => 'admin@gmail.com',
                 'email_verified_at' => now(),
                 'password' => Hash::make('password'),
+                'password_login_enabled' => true,
             ]
         );
 
@@ -37,6 +38,7 @@ class UserSeeder extends Seeder
                     'email' => 'platform@admin.com',
                     'email_verified_at' => now(),
                     'password' => Hash::make('password'),
+                    'password_login_enabled' => true,
                     'is_platform_admin' => true,
                 ]
             );
