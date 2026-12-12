@@ -4,9 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\Category;
+use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\PromoTarget;
+use App\Models\Sale;
+use App\Models\SalePromotion;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -55,13 +58,18 @@ class PromoManagementTest extends TestCase
             ->assertForbidden();
     }
 
-    public function test_04_percent_above_one_hundred_is_rejected(): void
+    public function test_04_percent_out_of_range_is_rejected(): void
     {
         [$business, $owner] = $this->actingAsRole('owner');
 
         $this->actingAs($owner)
             ->withSession(['dashboard.current_business_id' => $business->id])
-            ->post(route('promos.store'), $this->payload(['discount_value' => 10001]))
+            ->post(route('promos.store'), $this->payload(['discount_value' => 101]))
+            ->assertSessionHasErrors('discount_value');
+
+        $this->actingAs($owner)
+            ->withSession(['dashboard.current_business_id' => $business->id])
+            ->post(route('promos.store'), $this->payload(['discount_value' => 0]))
             ->assertSessionHasErrors('discount_value');
 
         $this->assertSame(0, Promo::query()->count());
@@ -212,6 +220,53 @@ class PromoManagementTest extends TestCase
         $this->assertCount(0, $promo->targets()->get());
     }
 
+    public function test_12_promo_table_displays_usage_count(): void
+    {
+        [$business, $owner] = $this->actingAsRole('owner');
+        $outlet = Outlet::factory()->create(['business_id' => $business->id]);
+
+        $promo = Promo::create([
+            'business_id' => $business->id,
+            'name' => 'Promo Terpakai',
+            'discount_type' => 'fixed',
+            'discount_value' => 5000,
+            'scope' => 'all',
+            'usage_limit_total' => 100,
+            'status' => 'active',
+        ]);
+
+        foreach (['TRX-PROMO-1', 'TRX-PROMO-2'] as $trxNumber) {
+            $sale = Sale::create([
+                'business_id' => $business->id,
+                'outlet_id' => $outlet->id,
+                'transaction_number' => $trxNumber,
+                'status' => 'completed',
+                'payment_status' => 'paid',
+                'subtotal' => 50000,
+                'discount_amount' => 5000,
+                'total_amount' => 45000,
+                'sold_at' => now(),
+            ]);
+
+            SalePromotion::create([
+                'business_id' => $business->id,
+                'sale_id' => $sale->id,
+                'promo_id' => $promo->id,
+                'promo_sync_id' => $promo->sync_id,
+                'discount_amount' => 5000,
+                'created_at' => now(),
+            ]);
+        }
+
+        $response = $this->actingAs($owner)
+            ->withSession(['dashboard.current_business_id' => $business->id])
+            ->get(route('promos.index'));
+
+        $response->assertOk();
+        $response->assertSee('Terpakai');
+        $response->assertSeeInOrder(['Promo Terpakai', '2', '/ 100']);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>
@@ -222,7 +277,7 @@ class PromoManagementTest extends TestCase
             'name' => 'Diskon Akhir Pekan',
             'code' => 'WEEKEND',
             'discount_type' => 'percent',
-            'discount_value' => 1000,
+            'discount_value' => 10,
             'scope' => 'all',
             'min_purchase' => 0,
             'status' => 'draft',

@@ -4,7 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\Business;
 use App\Models\Category;
+use App\Models\Outlet;
 use App\Models\Product;
+use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -802,6 +805,82 @@ class ProductsPageTest extends TestCase
         $response->assertSee('Kopi Purba');
         $response->assertDontSee('Kategori Purba');
         $response->assertSee('Tanpa Kategori');
+    }
+
+    public function test_45_products_table_displays_sold_quantity_from_completed_sales(): void
+    {
+        [$user, $business] = $this->makeUserWithBusiness();
+        $outlet = Outlet::factory()->create(['business_id' => $business->id]);
+        $product = Product::factory()->create([
+            'business_id' => $business->id,
+            'name' => 'Espresso Terlaris',
+            'kind' => 'product',
+            'is_sellable' => true,
+            'unit' => 'cup',
+            'stock' => 50,
+            'price' => 20000,
+        ]);
+
+        $completedSale = Sale::create([
+            'business_id' => $business->id,
+            'outlet_id' => $outlet->id,
+            'transaction_number' => 'TRX-SOLD-1',
+            'status' => 'completed',
+            'payment_status' => 'paid',
+            'subtotal' => 140000,
+            'total_amount' => 140000,
+            'sold_at' => now(),
+        ]);
+
+        SaleItem::create([
+            'business_id' => $business->id,
+            'sale_id' => $completedSale->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'product_sku' => $product->sku,
+            'unit_price' => 20000,
+            'quantity' => 7,
+            'line_total' => 140000,
+            'cost_snapshot' => 5000,
+            'unit' => 'cup',
+            'kind' => 'product',
+            'pricing_unit' => 'unit',
+            'line_cost' => 35000,
+        ]);
+
+        $cancelledSale = Sale::create([
+            'business_id' => $business->id,
+            'outlet_id' => $outlet->id,
+            'transaction_number' => 'TRX-SOLD-CANCEL',
+            'status' => 'completed',
+            'order_status' => 'cancelled',
+            'payment_status' => 'paid',
+            'subtotal' => 40000,
+            'total_amount' => 40000,
+            'sold_at' => now(),
+        ]);
+
+        SaleItem::create([
+            'business_id' => $business->id,
+            'sale_id' => $cancelledSale->id,
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'product_sku' => $product->sku,
+            'unit_price' => 20000,
+            'quantity' => 2,
+            'line_total' => 40000,
+            'cost_snapshot' => 5000,
+            'unit' => 'cup',
+            'kind' => 'product',
+            'pricing_unit' => 'unit',
+            'line_cost' => 10000,
+        ]);
+
+        $response = $this->actingAs($user)->get(route('products.index'));
+        $response->assertOk();
+        $response->assertSee('Terjual');
+        $response->assertSee('7 cup');
+        $response->assertDontSee('9 cup');
     }
 
     // ============================================================

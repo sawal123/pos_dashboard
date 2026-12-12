@@ -57,7 +57,10 @@ class DashboardPromosData
                 ->count(),
         ];
 
-        $query = Promo::query()->where('business_id', $businessId)->with(['targets', 'outlets:id,name,code']);
+        $query = Promo::query()
+            ->where('business_id', $businessId)
+            ->with(['targets', 'outlets:id,name,code'])
+            ->withCount('redemptions');
 
         if ($currentFilters['q'] !== '') {
             $q = $currentFilters['q'];
@@ -127,6 +130,7 @@ class DashboardPromosData
             'start_time' => $promo->start_time,
             'end_time' => $promo->end_time,
             'usage_limit_total' => $promo->usage_limit_total,
+            'usage_count' => (int) ($promo->redemptions_count ?? 0),
             'priority' => (int) $promo->priority,
             'status_raw' => (string) $promo->status,
             'status' => PromoStatus::tryFrom((string) $promo->status)?->label() ?? (string) $promo->status,

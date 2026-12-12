@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Models\Business;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\SaleItem;
 use App\Models\Unit;
 use App\Models\VariantGroup;
 use App\Models\VariantOption;
@@ -267,7 +268,10 @@ class DashboardProductsData
         /** @var LengthAwarePaginator<int, Product> $paginator */
         $paginator = $query->orderBy('name')->orderBy('id')->paginate(self::PER_PAGE)->withQueryString();
 
-        $mapped = $paginator->through(fn (Product $p) => $this->presentProduct($p));
+        $productIds = $paginator->getCollection()->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $soldQuantities = $this->soldQuantitiesByProduct($business, $productIds);
+
+        $mapped = $paginator->through(fn (Product $p) => $this->presentProduct($p, (float) ($soldQuantities[$p->id] ?? 0)));
 
         return [
             'items' => $mapped,
@@ -436,9 +440,37 @@ class DashboardProductsData
     }
 
     /**
+     * @param  array<int, int>  $productIds
+     * @return array<int, float>
+     */
+    private function soldQuantitiesByProduct(Business $business, array $productIds): array
+    {
+        if ($productIds === []) {
+            return [];
+        }
+
+        return SaleItem::query()
+            ->join('sales', 'sale_items.sale_id', '=', 'sales.id')
+            ->where('sale_items.business_id', $business->id)
+            ->where('sales.business_id', $business->id)
+            ->whereIn('sale_items.product_id', $productIds)
+            ->whereIn(DB::raw('LOWER(sales.status)'), ['completed', 'paid', 'siap'])
+            ->where(function ($q): void {
+                $q->whereNull('sales.order_status')
+                    ->orWhereNotIn(DB::raw('LOWER(sales.order_status)'), ['batal', 'cancelled', 'canceled', 'dibatalkan']);
+            })
+            ->whereIn(DB::raw('LOWER(sales.payment_status)'), ['paid', 'lunas'])
+            ->groupBy('sale_items.product_id')
+            ->selectRaw('sale_items.product_id, COALESCE(SUM(sale_items.quantity), 0) as total_sold')
+            ->pluck('total_sold', 'sale_items.product_id')
+            ->map(fn ($qty) => (float) $qty)
+            ->all();
+    }
+
+    /**
      * @return array<string, mixed>
      */
-    private function presentProduct(Product $product): array
+    private function presentProduct(Product $product, float $soldQuantity = 0.0): array
     {
         $categoryName = ($product->category && $product->category->status !== 'deleted')
             ? $product->category->name
@@ -505,6 +537,7 @@ class DashboardProductsData
                 : [],
 
             'stock' => (string) $product->stock,
+            'sold_quantity' => $soldQuantity,
             'unit' => $product->unit ?? 'pcs',
             'min_stock' => (string) $product->min_stock,
             'stock_status' => self::determineStockStatus($product->stock, $product->min_stock),

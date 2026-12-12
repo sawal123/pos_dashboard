@@ -115,7 +115,7 @@ class PromoRequest extends FormRequest
         ];
 
         if ($discountType === PromoDiscountType::Percent->value) {
-            $rules['discount_value'][] = 'max:10000';
+            $rules['discount_value'] = ['required', 'integer', 'min:1', 'max:100'];
         }
 
         return $rules;
@@ -180,6 +180,9 @@ class PromoRequest extends FormRequest
             'discount_type.in' => 'Jenis diskon tidak dikenal.',
             'discount_value.required' => 'Nilai diskon wajib diisi.',
             'discount_value.integer' => 'Nilai diskon harus berupa angka bulat.',
+            'discount_value.min' => $this->input('discount_type') === PromoDiscountType::Percent->value
+                ? 'Diskon persentase minimal 1%.'
+                : 'Nilai diskon tidak boleh kurang dari 0.',
             'discount_value.max' => 'Diskon persentase tidak boleh melebihi 100%.',
             'scope.required' => 'Cakupan promo wajib dipilih.',
             'scope.in' => 'Cakupan promo tidak dikenal.',
@@ -195,6 +198,24 @@ class PromoRequest extends FormRequest
             'status.in' => 'Status promo tidak dikenal.',
             'targets.*.id.required_with' => 'Target promo tidak valid.',
         ];
+    }
+
+    /**
+     * @return mixed
+     */
+    public function validated($key = null, $default = null)
+    {
+        $data = parent::validated();
+
+        if (($data['discount_type'] ?? null) === PromoDiscountType::Percent->value && isset($data['discount_value'])) {
+            $data['discount_value'] = (int) $data['discount_value'] * 100;
+        }
+
+        if ($key !== null) {
+            return data_get($data, $key, $default);
+        }
+
+        return $data;
     }
 
     private function activeBusiness(): ?Business

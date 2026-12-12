@@ -42,6 +42,7 @@
                     <th scope="col" class="py-3.5 px-4 text-right">Modal (HPP)</th>
                     <th scope="col" class="py-3.5 px-4 text-right">Harga Jual</th>
                     <th scope="col" class="py-3.5 px-4 text-center">Stok</th>
+                    <th scope="col" class="py-3.5 px-4 text-center">Terjual</th>
                     <th scope="col" class="py-3.5 px-4 text-center">Status</th>
                     <th scope="col" class="py-3.5 px-4 text-right">Aksi</th>
                 </tr>
@@ -193,6 +194,13 @@
                                     <span>{{ $stockBadge['label'] }}</span>
                                 </span>
                             </div>
+                        </td>
+
+                        {{-- 7. Terjual --}}
+                        <td class="py-3 px-4 text-center tabular-nums">
+                            <span class="font-bold text-slate-900 dark:text-white">
+                                {{ \App\Support\NumberFormat::quantity($product['sold_quantity'] ?? 0) }} {{ $product['unit'] }}
+                            </span>
                         </td>
 
                         {{-- 7. Status Produk --}}

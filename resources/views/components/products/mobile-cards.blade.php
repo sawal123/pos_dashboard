@@ -108,6 +108,9 @@
                                     <span>{{ $stockBadge['label'] }}</span>
                                 </span>
                             </div>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5 block">
+                                Terjual: <strong class="text-slate-700 dark:text-slate-200">{{ \App\Support\NumberFormat::quantity($product['sold_quantity'] ?? 0) }} {{ $product['unit'] }}</strong>
+                            </span>
                         </div>
                     </div>
 

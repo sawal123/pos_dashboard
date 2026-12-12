@@ -84,6 +84,7 @@
                                 <th class="py-3.5 px-4">Diskon</th>
                                 <th class="py-3.5 px-4">Cakupan</th>
                                 <th class="py-3.5 px-4">Periode</th>
+                                <th class="py-3.5 px-4 text-center">Terpakai</th>
                                 <th class="py-3.5 px-4">Status</th>
                                 <th class="py-3.5 px-4 text-right">Aksi</th>
                             </tr>
@@ -113,6 +114,12 @@
                                     <td class="py-3 px-4 text-slate-500 dark:text-slate-400">
                                         {{ $promo['starts_at'] ?? 'Kapan saja' }}
                                         @if($promo['ends_at']) – {{ $promo['ends_at'] }} @endif
+                                    </td>
+                                    <td class="py-3 px-4 text-center tabular-nums">
+                                        <span class="font-bold text-slate-900 dark:text-white">{{ number_format((int) ($promo['usage_count'] ?? 0), 0, ',', '.') }}</span>
+                                        @if($promo['usage_limit_total'] !== null)
+                                            <span class="text-slate-400 dark:text-slate-500"> / {{ number_format((int) $promo['usage_limit_total'], 0, ',', '.') }}</span>
+                                        @endif
                                     </td>
                                     <td class="py-3 px-4">
                                         <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-semibold {{ $promo['status_raw'] === 'active' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-400' : ($promo['status_raw'] === 'draft' ? 'bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-400' : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400') }}">
@@ -203,6 +210,32 @@
             const targetLabel = document.getElementById('promoTargetLabel');
             const targetHint = document.getElementById('promoTargetHint');
             const targetSelect = document.getElementById('promoTargets');
+            const discountTypeSelect = document.getElementById('promoType');
+            const discountValueInput = document.getElementById('promoValue');
+            const discountValueHint = document.getElementById('promoValueHint');
+
+            const syncDiscountTypeUi = () => {
+                if (!discountTypeSelect || !discountValueInput) return;
+                const isPercent = discountTypeSelect.value === 'percent';
+
+                if (isPercent) {
+                    discountValueInput.min = '1';
+                    discountValueInput.max = '100';
+                    discountValueInput.placeholder = '1 - 100';
+                    if (discountValueHint) {
+                        discountValueHint.textContent = 'Masukkan persentase 1–100%.';
+                    }
+                } else {
+                    discountValueInput.min = '0';
+                    discountValueInput.removeAttribute('max');
+                    discountValueInput.placeholder = '0';
+                    if (discountValueHint) {
+                        discountValueHint.textContent = 'Masukkan nominal diskon dalam Rupiah.';
+                    }
+                }
+            };
+
+            discountTypeSelect?.addEventListener('change', syncDiscountTypeUi);
 
             const modalDataEl = document.getElementById('promoModalData');
             let modalData = { products: [], categories: [] };
@@ -349,7 +382,8 @@
                 setValue('status', 'draft');
                 setValue('scope', 'all');
                 setValue('discount_type', 'percent');
-                setValue('discount_value', '0');
+                setValue('discount_value', '');
+                syncDiscountTypeUi();
                 setTargetScope('all', []);
                 syncOutletScopeUi('all', []);
                 if (subtitle) subtitle.textContent = 'Tambah';
@@ -371,8 +405,13 @@
                     setValue('_method', 'PATCH');
                     setValue('name', raw.name || '');
                     setValue('code', raw.code || '');
-                    setValue('discount_type', raw.discount_type_raw || 'percent');
-                    setValue('discount_value', raw.discount_value ?? 0);
+                    const discountType = raw.discount_type_raw || 'percent';
+                    const discountValue = discountType === 'percent'
+                        ? Math.round((Number(raw.discount_value) || 0) / 100)
+                        : (raw.discount_value ?? 0);
+                    setValue('discount_type', discountType);
+                    setValue('discount_value', discountValue);
+                    syncDiscountTypeUi();
                     setValue('scope', raw.scope_raw || 'all');
                     setValue('min_purchase', raw.min_purchase ?? 0);
                     setValue('max_discount', raw.max_discount ?? '');
@@ -412,6 +451,7 @@
 
             @if($errors->any())
                 open();
+                syncDiscountTypeUi();
                 setTargetScope('{{ old('scope', 'all') }}', @json(old('target_ids', [])));
             @endif
 

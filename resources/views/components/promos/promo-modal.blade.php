@@ -63,8 +63,8 @@
                     </div>
                     <div>
                         <label for="promoValue" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nilai</label>
-                        <input id="promoValue" name="discount_value" type="number" min="0" step="1" required value="{{ old('discount_value', 0) }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                        <p class="mt-1 text-[11px] text-slate-400">Persen dalam basis point: 1000 = 10%.</p>
+                        <input id="promoValue" name="discount_value" type="number" min="{{ old('discount_type', 'percent') === 'percent' ? 1 : 0 }}" @if(old('discount_type', 'percent') === 'percent') max="100" @endif step="1" required value="{{ old('discount_value') }}" class="w-full h-10 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <p id="promoValueHint" class="mt-1 text-[11px] text-slate-400">{{ old('discount_type', 'percent') === 'percent' ? 'Masukkan persentase 1–100%.' : 'Masukkan nominal diskon dalam Rupiah.' }}</p>
                         @error('discount_value')<p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>@enderror
                     </div>
                     <div>
