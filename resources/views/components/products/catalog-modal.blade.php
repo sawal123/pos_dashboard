@@ -232,7 +232,7 @@
                         @error('sku')<p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>@enderror
                     </div>
 
-                    <div id="catalogProductUnitContainer" class="hidden">
+                    <div id="catalogProductUnitContainer">
                         <div class="flex items-center justify-between mb-1.5">
                             <label for="catalogProductUnit" class="block text-xs font-semibold text-slate-500 dark:text-slate-400">Satuan</label>
                             <button

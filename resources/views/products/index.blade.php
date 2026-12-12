@@ -1107,11 +1107,10 @@
                         }
                     } else {
                         if (imageContainer) imageContainer.classList.remove('hidden');
-                        // Satuan TIDAK ada di Produk (hanya berlaku di persediaan bahan baku)
-                        if (unitContainer) unitContainer.classList.add('hidden');
+                        if (unitContainer) unitContainer.classList.remove('hidden');
                         if (skuContainer) {
-                            skuContainer.classList.remove('sm:col-span-1');
-                            skuContainer.classList.add('sm:col-span-2');
+                            skuContainer.classList.remove('sm:col-span-2');
+                            skuContainer.classList.add('sm:col-span-1');
                         }
                         const unitSelect = document.getElementById('catalogProductUnit');
                         if (unitSelect && (!unitSelect.value || unitSelect.value === '__new__')) {
