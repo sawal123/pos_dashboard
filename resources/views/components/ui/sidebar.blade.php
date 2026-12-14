@@ -61,10 +61,10 @@
 >
     {{-- Sidebar Header / Brand Logo --}}
     <div class="flex items-center justify-between h-16 px-4 sm:px-5 border-b border-slate-200/80 dark:border-slate-800 shrink-0">
-        <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl" aria-label="NexaPOS Dashboard">
+        <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-xl" aria-label="NetKasir Dashboard">
             <x-app-logo-icon class="w-9 h-9" />
             <span class="sidebar-logo-text font-extrabold text-lg tracking-tight text-slate-900 dark:text-white">
-                Nexa<span class="text-indigo-600 dark:text-indigo-400">POS</span>
+                Net<span class="text-indigo-600 dark:text-indigo-400">Kasir</span>
             </span>
         </a>
 
@@ -355,8 +355,8 @@
             type="button"
             onclick="if (typeof window.triggerPwaInstall === 'function') window.triggerPwaInstall()"
             class="w-full flex items-center gap-2.5 py-1.5 px-2 rounded-xl text-slate-600 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors text-xs font-semibold group focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            data-tooltip-right="Install Aplikasi NexaPOS"
-            aria-label="Install Aplikasi NexaPOS ke Perangkat"
+            data-tooltip-right="Install Aplikasi NetKasir"
+            aria-label="Install Aplikasi NetKasir ke Perangkat"
         >
             <div class="w-7 h-7 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 border border-indigo-200/60 dark:border-indigo-800/60 flex items-center justify-center shrink-0 group-hover:bg-indigo-600 group-hover:text-white transition-colors">
                 <i data-lucide="download" class="w-3.5 h-3.5"></i>

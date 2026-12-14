@@ -203,6 +203,26 @@ class PromoSyncTest extends TestCase
         $this->assertSame(50, (int) $pulledPromo['data']['usage_limit_total']);
     }
 
+    public function test_09_offline_sale_with_inactive_promo_or_end_date_midnight_is_accepted(): void
+    {
+        $env = $this->setupSyncEnvironment();
+        $promo = $this->createPromo($env['business'], [
+            'status' => 'inactive',
+            'ends_at' => '2026-12-13 00:00:00',
+        ]);
+        $product = $this->createProduct($env['business']);
+
+        $response = $this->pushSale($env, $product, [
+            'promo_sync_id' => $promo->sync_id,
+            'discount_amount' => 1000,
+            'total_amount' => 9000,
+            'sold_at' => '2026-12-13T18:00:00+07:00',
+        ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseCount('sale_promotions', 1);
+    }
+
     /**
      * @return array{business: Business, outlet: Outlet, token: string}
      */

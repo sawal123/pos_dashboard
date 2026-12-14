@@ -32,8 +32,14 @@ final class PromoEvaluator
             return $this->ineligible('promo_not_started');
         }
 
-        if ($promo->ends_at !== null && $at->gt($promo->ends_at)) {
-            return $this->ineligible('promo_expired');
+        if ($promo->ends_at !== null) {
+            $endsAt = $promo->ends_at->format('H:i:s') === '00:00:00'
+                ? $promo->ends_at->copy()->endOfDay()
+                : $promo->ends_at;
+
+            if ($at->gt($endsAt)) {
+                return $this->ineligible('promo_expired');
+            }
         }
 
         $weekdays = $promo->weekdays;

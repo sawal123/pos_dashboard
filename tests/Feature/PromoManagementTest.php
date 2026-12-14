@@ -267,6 +267,78 @@ class PromoManagementTest extends TestCase
         $response->assertSeeInOrder(['Promo Terpakai', '2', '/ 100']);
     }
 
+    public function test_13_all_scope_promo_does_not_conflict_with_product_promo_and_ends_at_is_end_of_day(): void
+    {
+        [$business, $owner] = $this->actingAsRole('owner');
+        $product = Product::factory()->create(['business_id' => $business->id]);
+
+        Promo::create([
+            'business_id' => $business->id,
+            'name' => 'Khusus Member',
+            'code' => 'MEMBER',
+            'discount_type' => 'percent',
+            'discount_value' => 500,
+            'scope' => 'all',
+            'starts_at' => '2026-12-01 00:00:00',
+            'ends_at' => '2026-12-31 23:59:59',
+            'status' => 'active',
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['dashboard.current_business_id' => $business->id])
+            ->post(route('promos.store'), $this->payload([
+                'name' => 'Flash Sale 12.12',
+                'code' => '1212',
+                'scope' => 'product',
+                'target_ids' => [$product->id],
+                'starts_at' => '2026-12-10',
+                'ends_at' => '2026-12-13',
+                'status' => 'active',
+            ]))
+            ->assertRedirect(route('promos.index'));
+
+        $flashSale = Promo::query()->where('business_id', $business->id)->where('name', 'Flash Sale 12.12')->firstOrFail();
+        $this->assertSame('2026-12-13 23:59:59', $flashSale->ends_at?->format('Y-m-d H:i:s'));
+    }
+
+    public function test_14_non_overlapping_time_windows_do_not_conflict(): void
+    {
+        [$business, $owner] = $this->actingAsRole('owner');
+        $product = Product::factory()->create(['business_id' => $business->id]);
+
+        $morning = Promo::create([
+            'business_id' => $business->id,
+            'name' => 'Promo Pagi',
+            'discount_type' => 'fixed',
+            'discount_value' => 2000,
+            'scope' => 'product',
+            'start_time' => '07:00',
+            'end_time' => '10:00',
+            'status' => 'active',
+        ]);
+        PromoTarget::create([
+            'business_id' => $business->id,
+            'promo_id' => $morning->id,
+            'target_type' => 'product',
+            'target_id' => $product->id,
+        ]);
+
+        $this->actingAs($owner)
+            ->withSession(['dashboard.current_business_id' => $business->id])
+            ->post(route('promos.store'), $this->payload([
+                'name' => 'Promo Sore',
+                'code' => null,
+                'discount_type' => 'fixed',
+                'discount_value' => 3000,
+                'scope' => 'product',
+                'target_ids' => [$product->id],
+                'start_time' => '15:00',
+                'end_time' => '18:00',
+                'status' => 'active',
+            ]))
+            ->assertRedirect(route('promos.index'));
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      * @return array<string, mixed>

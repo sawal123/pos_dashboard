@@ -35,7 +35,7 @@ class PromoCustomerTest extends TestCase
                 'name' => 'Diskon Member Toko',
                 'code' => 'MEMBER10',
                 'discount_type' => PromoDiscountType::Percent->value,
-                'discount_value' => 1000, // 10%
+                'discount_value' => 10, // 10%
                 'scope' => PromoScope::Customer->value,
                 'min_purchase' => 0,
                 'status' => PromoStatus::Active->value,

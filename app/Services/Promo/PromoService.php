@@ -70,7 +70,7 @@ final class PromoService
             'max_discount' => isset($data['max_discount']) && $data['max_discount'] !== '' ? (int) $data['max_discount'] : null,
             'weekdays' => $this->weekdays($data['weekdays'] ?? null),
             'starts_at' => $this->date($data['starts_at'] ?? null),
-            'ends_at' => $this->date($data['ends_at'] ?? null),
+            'ends_at' => $this->date($data['ends_at'] ?? null, true),
             'start_time' => $this->nullableString($data['start_time'] ?? null),
             'end_time' => $this->nullableString($data['end_time'] ?? null),
             'usage_limit_total' => isset($data['usage_limit_total']) && $data['usage_limit_total'] !== '' ? (int) $data['usage_limit_total'] : null,
@@ -135,13 +135,14 @@ final class PromoService
 
     private function assertNoConflict(Promo $promo): void
     {
-        if ((string) $promo->status !== PromoStatus::Active->value) {
+        if ((string) $promo->status !== PromoStatus::Active->value || $promo->is_stackable) {
             return;
         }
 
         $query = Promo::query()
             ->where('business_id', $promo->business_id)
             ->where('status', PromoStatus::Active->value)
+            ->where('is_stackable', false)
             ->whereKeyNot($promo->id);
 
         if ($promo->starts_at !== null) {
@@ -159,6 +160,14 @@ final class PromoService
         $candidates = $query->get();
 
         foreach ($candidates as $candidate) {
+            if ($this->hasDistinctCodes($promo, $candidate)) {
+                continue;
+            }
+
+            if (! $this->sharesSchedule($promo, $candidate)) {
+                continue;
+            }
+
             if ($this->sharesTargets($promo, $candidate)) {
                 throw ValidationException::withMessages([
                     'name' => 'Sudah ada promo aktif dengan target dan periode yang sama.',
@@ -167,18 +176,51 @@ final class PromoService
         }
     }
 
+    private function hasDistinctCodes(Promo $first, Promo $second): bool
+    {
+        $firstCode = $this->nullableString($first->code);
+        $secondCode = $this->nullableString($second->code);
+
+        return $firstCode !== null
+            && $secondCode !== null
+            && strcasecmp($firstCode, $secondCode) !== 0;
+    }
+
+    private function sharesSchedule(Promo $first, Promo $second): bool
+    {
+        $firstWeekdays = is_array($first->weekdays) ? array_map('intval', $first->weekdays) : [];
+        $secondWeekdays = is_array($second->weekdays) ? array_map('intval', $second->weekdays) : [];
+
+        if ($firstWeekdays !== [] && $secondWeekdays !== [] && array_intersect($firstWeekdays, $secondWeekdays) === []) {
+            return false;
+        }
+
+        $firstStart = $this->nullableString($first->start_time);
+        $firstEnd = $this->nullableString($first->end_time);
+        $secondStart = $this->nullableString($second->start_time);
+        $secondEnd = $this->nullableString($second->end_time);
+
+        if ($firstStart !== null && $firstEnd !== null && $secondStart !== null && $secondEnd !== null) {
+            if ($firstEnd < $secondStart || $secondEnd < $firstStart) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     private function sharesTargets(Promo $first, Promo $second): bool
     {
         if (! $this->sharesOutlets($first, $second)) {
             return false;
         }
 
-        if ((string) $first->scope === PromoScope::All->value || (string) $second->scope === PromoScope::All->value) {
-            return true;
-        }
-
         if ((string) $first->scope !== (string) $second->scope) {
             return false;
+        }
+
+        if ((string) $first->scope === PromoScope::All->value) {
+            return true;
         }
 
         $firstIds = $first->targets()->pluck('target_id')->map(static fn ($id): int => (int) $id)->all();
@@ -219,13 +261,20 @@ final class PromoService
         return array_values(array_map(static fn (mixed $day): int => (int) $day, $value));
     }
 
-    private function date(mixed $value): ?Carbon
+    private function date(mixed $value, bool $endOfDay = false): ?Carbon
     {
         if (! is_string($value) || trim($value) === '') {
             return null;
         }
 
-        return Carbon::parse($value);
+        $trimmed = trim($value);
+        $parsed = Carbon::parse($trimmed);
+
+        if ($endOfDay && preg_match('/^\d{4}-\d{2}-\d{2}$/', $trimmed) === 1) {
+            return $parsed->endOfDay();
+        }
+
+        return $parsed;
     }
 
     private function nullableString(mixed $value): ?string

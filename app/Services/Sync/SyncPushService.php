@@ -857,7 +857,11 @@ class SyncPushService
                 'max_discount' => isset($item['max_discount']) && $item['max_discount'] !== '' ? (int) $item['max_discount'] : null,
                 'weekdays' => is_array($item['weekdays'] ?? null) ? $item['weekdays'] : (is_string($item['weekdays'] ?? null) ? json_decode($item['weekdays'], true) : null),
                 'starts_at' => ! empty($item['starts_at']) ? $this->parseSyncTimestamp($item['starts_at']) : null,
-                'ends_at' => ! empty($item['ends_at']) ? $this->parseSyncTimestamp($item['ends_at']) : null,
+                'ends_at' => ! empty($item['ends_at'])
+                    ? (preg_match('/^\d{4}-\d{2}-\d{2}$/', trim((string) $item['ends_at'])) === 1
+                        ? $this->parseSyncTimestamp($item['ends_at'])?->endOfDay()
+                        : $this->parseSyncTimestamp($item['ends_at']))
+                    : null,
                 'start_time' => ! empty($item['start_time']) ? (string) $item['start_time'] : null,
                 'end_time' => ! empty($item['end_time']) ? (string) $item['end_time'] : null,
                 'usage_limit_total' => isset($item['usage_limit_total']) && $item['usage_limit_total'] !== '' ? (int) $item['usage_limit_total'] : null,

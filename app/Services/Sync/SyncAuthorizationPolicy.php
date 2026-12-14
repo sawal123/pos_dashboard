@@ -2,6 +2,7 @@
 
 namespace App\Services\Sync;
 
+use App\Enums\PromoStatus;
 use App\Models\Business;
 use App\Models\CashLedger;
 use App\Models\Customer;
@@ -268,7 +269,13 @@ final class SyncAuthorizationPolicy
             }
 
             $at = Carbon::parse((string) ($sale['sold_at'] ?? now()));
-            $result = app(PromoEvaluator::class)->evaluate($promo, $subtotal, $lines, $at, $customerId);
+            $evalPromo = $promo;
+            if ((string) $promo->status === PromoStatus::Inactive->value) {
+                // Offline POS may have sold while promo was still active on device before dashboard deactivated it.
+                $evalPromo = clone $promo;
+                $evalPromo->status = PromoStatus::Active->value;
+            }
+            $result = app(PromoEvaluator::class)->evaluate($evalPromo, $subtotal, $lines, $at, $customerId);
 
             if (! $result['eligible']) {
                 $violations[] = $this->violation('sales', 'upsert', $result['reason'] ?? 'promo_not_eligible');
