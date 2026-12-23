@@ -20,8 +20,8 @@
                         <i data-lucide="smartphone" class="w-5 h-5"></i>
                     </div>
                     <div>
-                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Verifikasi Perangkat</span>
-                        <h2 id="deviceCodeModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Kode 4 Digit Kasir</h2>
+                        <span class="text-[11px] font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">Login Kasir Tanpa Password</span>
+                        <h2 id="deviceCodeModalTitle" class="text-base font-extrabold text-slate-900 dark:text-white leading-tight">Kode Login Kasir (6 Karakter)</h2>
                     </div>
                 </div>
                 <button
@@ -74,14 +74,16 @@
                 {{-- Code Result Display (shown after generation) --}}
                 <div id="deviceCodeResultSection" class="hidden space-y-3 pt-2">
                     <div class="text-center">
-                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kode Verifikasi Perangkat:</span>
-                        
-                        {{-- 4 Big Digits Display --}}
-                        <div class="flex items-center justify-center gap-2.5 sm:gap-3 my-3">
-                            <span id="digit0" class="w-13 h-16 sm:w-14 sm:h-16 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">0</span>
-                            <span id="digit1" class="w-13 h-16 sm:w-14 sm:h-16 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">0</span>
-                            <span id="digit2" class="w-13 h-16 sm:w-14 sm:h-16 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">0</span>
-                            <span id="digit3" class="w-13 h-16 sm:w-14 sm:h-16 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-3xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">0</span>
+                        <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Kode Login Kasir:</span>
+
+                        {{-- 6 Characters Display --}}
+                        <div class="flex items-center justify-center gap-1.5 sm:gap-2 my-3">
+                            <span id="digit0" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
+                            <span id="digit1" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
+                            <span id="digit2" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
+                            <span id="digit3" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
+                            <span id="digit4" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
+                            <span id="digit5" class="w-10 h-14 sm:w-11 sm:h-15 rounded-2xl bg-amber-500/10 dark:bg-amber-950/60 border-2 border-amber-500/40 flex items-center justify-center text-2xl font-black text-amber-600 dark:text-amber-400 font-mono shadow-xs">-</span>
                         </div>
 
                         {{-- Real-time Countdown --}}
@@ -98,15 +100,15 @@
                         class="w-full py-2.5 px-3 rounded-xl border border-amber-300 dark:border-amber-800/80 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 text-amber-700 dark:text-amber-300 text-xs font-bold transition-all flex items-center justify-center gap-2 cursor-pointer shadow-2xs"
                     >
                         <i data-lucide="copy" class="w-4 h-4"></i>
-                        <span id="copyBtnText">Salin Kode 4 Digit</span>
+                        <span id="copyBtnText">Salin Kode Login</span>
                     </button>
 
                     <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/40 border border-slate-200/70 dark:border-slate-800 text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
                         <p class="leading-relaxed">
-                            💡 <b>Petunjuk untuk Kasir:</b> Masukkan 4 digit ini pada layar aplikasi POS Mobile di HP kasir saat login atau berganti perangkat.
+                            💡 <b>Petunjuk untuk Kasir:</b> Buka POS Mobile → pilih <b>Masuk sebagai Kasir</b> → masukkan 6 karakter kode ini. Perangkat akan otomatis terhubung ke cabang.
                         </p>
                         <p class="leading-relaxed text-[10px] text-slate-400">
-                            Kode bersifat sekali pakai (*single-use*) dan otomatis kedaluwarsa setelah 30 menit.
+                            Kode bersifat sekali pakai (<i>single-use</i>) dan otomatis kedaluwarsa setelah 30 menit.
                         </p>
                     </div>
                 </div>
@@ -126,7 +128,7 @@
                         class="py-2.5 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 active:bg-amber-800 text-white font-bold text-xs shadow-md shadow-amber-500/25 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                     >
                         <i data-lucide="key-round" class="w-4 h-4"></i>
-                        <span id="generateBtnText">Buat Kode 4 Digit</span>
+                        <span id="generateBtnText">Buat Kode Login</span>
                     </button>
                 </div>
             </div>

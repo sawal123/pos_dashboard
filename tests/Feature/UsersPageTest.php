@@ -406,8 +406,8 @@ class UsersPageTest extends TestCase
 
         $code = $response->json('code');
         $this->assertIsString($code);
-        $this->assertSame(4, strlen($code));
-        $this->assertMatchesRegularExpression('/^[0-9]{4}$/', $code);
+        $this->assertSame(6, strlen($code));
+        $this->assertMatchesRegularExpression('/^[A-Z0-9]{6}$/', $code);
     }
 
     public function test_owner_cannot_generate_device_code_for_user_not_in_business(): void

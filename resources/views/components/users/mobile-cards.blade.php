@@ -22,7 +22,11 @@
             <div class="flex items-start justify-between gap-3">
                 <div class="min-w-0">
                     <h2 class="font-extrabold text-slate-900 dark:text-white break-words">{{ $user['name'] }}</h2>
-                    <p class="text-xs text-slate-500 dark:text-slate-400 break-all">{{ $user['email'] }}</p>
+                    @if(str_ends_with((string) ($user['email'] ?? ''), '@kasir.local'))
+                        <p class="text-[11px] font-semibold text-amber-600 dark:text-amber-400">Login via Kode Kasir</p>
+                    @else
+                        <p class="text-xs text-slate-500 dark:text-slate-400 break-all">{{ $user['email'] }}</p>
+                    @endif
                 </div>
                 <div class="shrink-0 flex flex-col items-end gap-1">
                     <span class="inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold {{ $roleBadgeClass($user['role_category']) }}">
@@ -70,8 +74,8 @@
                         data-code-url="{{ route('users.members.device-code', $user['id']) }}"
                         class="w-full inline-flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 font-semibold text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
                     >
-                        <i data-lucide="smartphone" class="w-4 h-4 text-amber-500"></i>
-                        Kode Perangkat (HP Kasir)
+                        <i data-lucide="key-round" class="w-4 h-4 text-amber-500"></i>
+                        Kode Login Kasir
                     </button>
                 @endif
                 <button

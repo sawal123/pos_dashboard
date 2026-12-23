@@ -34,14 +34,16 @@ class StoreBusinessInvitationRequest extends FormRequest
      */
     public function rules(): array
     {
-        $isDirect = $this->input('mode') === 'direct';
+        $mode = (string) $this->input('mode', 'invite');
+        $isDirect = $mode === 'direct';
+        $isCashierCode = $mode === 'cashier_code';
 
         return [
-            'mode' => ['nullable', 'string', 'in:invite,direct'],
-            'email' => ['required', 'string', 'email', 'max:255'],
-            'role' => ['required', 'string', Rule::in(BusinessInvitation::ROLES)],
+            'mode' => ['nullable', 'string', 'in:invite,direct,cashier_code'],
+            'email' => [$isCashierCode ? 'nullable' : 'required', 'string', 'email', 'max:255'],
+            'role' => [$isCashierCode ? 'nullable' : 'required', 'string', Rule::in(BusinessInvitation::ROLES)],
             'outlet_id' => [
-                'nullable',
+                $isCashierCode ? 'required' : 'nullable',
                 'integer',
                 Rule::exists('outlets', 'id')->where(function ($q) {
                     $business = app(DashboardBusinessContext::class)->current($this->user());
@@ -50,19 +52,25 @@ class StoreBusinessInvitationRequest extends FormRequest
                     }
                 }),
             ],
-            'name' => [$isDirect ? 'required' : 'nullable', 'string', 'max:255'],
+            'name' => [($isDirect || $isCashierCode) ? 'required' : 'nullable', 'string', 'max:255'],
             'password' => [$isDirect ? 'required' : 'nullable', 'string', 'min:8', 'confirmed'],
         ];
     }
 
     protected function prepareForValidation(): void
     {
+        $mode = $this->input('mode', 'invite');
         $email = $this->input('email');
+        $defaultRole = $mode === 'cashier_code'
+            ? BusinessInvitation::ROLE_CASHIER
+            : BusinessInvitation::ROLE_MEMBER;
 
         $this->merge([
-            'mode' => $this->input('mode', 'invite'),
-            'email' => is_string($email) ? mb_strtolower(trim($email)) : $email,
-            'role' => $this->input('role', BusinessInvitation::ROLE_MEMBER),
+            'mode' => $mode,
+            'email' => is_string($email) && trim($email) !== '' ? mb_strtolower(trim($email)) : null,
+            'role' => $mode === 'cashier_code'
+                ? BusinessInvitation::ROLE_CASHIER
+                : $this->input('role', $defaultRole),
         ]);
     }
 
@@ -72,7 +80,8 @@ class StoreBusinessInvitationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.required' => 'Nama pengguna wajib diisi untuk pendaftaran langsung.',
+            'name.required' => 'Nama pengguna/kasir wajib diisi.',
+            'outlet_id.required' => 'Pilih cabang/outlet untuk kasir.',
             'password.required' => 'Kata sandi wajib diisi untuk pendaftaran langsung.',
             'password.min' => 'Kata sandi minimal 8 karakter.',
             'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',

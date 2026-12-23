@@ -510,7 +510,7 @@
                     const genBtn = document.getElementById('btnGenerateDeviceCodeAction');
                     if (genBtn) genBtn.disabled = false;
                     const genTxt = document.getElementById('generateBtnText');
-                    if (genTxt) genTxt.textContent = 'Buat Kode 4 Digit';
+                    if (genTxt) genTxt.textContent = 'Buat Kode Login';
 
                     openModal(modal, trigger);
 
@@ -519,12 +519,51 @@
                 };
                 window.__openDeviceCodeModal = openDeviceCodeModal;
 
+                const renderDeviceCodeResult = (data) => {
+                    const resultSec = document.getElementById('deviceCodeResultSection');
+                    const genTxt = document.getElementById('generateBtnText');
+                    const codeStr = String(data.code || '').toUpperCase().padEnd(6, '-');
+                    for (let i = 0; i < 6; i++) {
+                        const el = document.getElementById('digit' + i);
+                        if (el) el.textContent = codeStr[i] || '-';
+                    }
+                    window.__activeDeviceCodeValue = codeStr.replace(/-+$/, '');
+
+                    if (data.outlet_name) {
+                        const outletNameEl = document.getElementById('deviceCodeModalOutletName');
+                        if (outletNameEl) outletNameEl.textContent = data.outlet_name;
+                    }
+
+                    const expiresMs = Date.parse(data.expires_at);
+                    if (deviceCodeCountdownTimer) clearInterval(deviceCodeCountdownTimer);
+
+                    const updateTimer = () => {
+                        const remainingMs = expiresMs - Date.now();
+                        const timerEl = document.getElementById('deviceCodeCountdownText');
+                        if (!timerEl) return;
+                        if (remainingMs <= 0) {
+                            timerEl.textContent = 'Kedaluwarsa (Silakan buat baru)';
+                            timerEl.className = 'text-rose-500 font-bold';
+                            if (deviceCodeCountdownTimer) clearInterval(deviceCodeCountdownTimer);
+                            return;
+                        }
+                        const mins = Math.floor(remainingMs / 60000);
+                        const secs = Math.floor((remainingMs % 60000) / 1000);
+                        timerEl.textContent = mins + 'm ' + String(secs).padStart(2, '0') + 's';
+                    };
+                    updateTimer();
+                    deviceCodeCountdownTimer = setInterval(updateTimer, 1000);
+
+                    if (resultSec) resultSec.classList.remove('hidden');
+                    if (genTxt) genTxt.textContent = 'Buat Kode Baru';
+                    if (typeof lucide !== 'undefined') lucide.createIcons();
+                };
+
                 const executeGenerateDeviceCode = async () => {
                     if (!activeCodeUrl) return;
 
                     const genBtn = document.getElementById('btnGenerateDeviceCodeAction');
                     const errBanner = document.getElementById('deviceCodeErrorBanner');
-                    const resultSec = document.getElementById('deviceCodeResultSection');
                     const outletSelect = document.getElementById('deviceCodeOutletSelect');
                     const selectedOutletId = outletSelect ? outletSelect.value : '';
                     const genTxt = document.getElementById('generateBtnText');
@@ -552,44 +591,10 @@
 
                         const data = await res.json();
                         if (!res.ok) {
-                            throw new Error(data.message || 'Gagal membuat kode verifikasi.');
+                            throw new Error(data.message || 'Gagal membuat kode login kasir.');
                         }
 
-                        const codeStr = String(data.code || '0000').padStart(4, '0');
-                        for (let i = 0; i < 4; i++) {
-                            const el = document.getElementById('digit' + i);
-                            if (el) el.textContent = codeStr[i] || '0';
-                        }
-                        window.__activeDeviceCodeValue = codeStr;
-
-                        if (data.outlet_name) {
-                            const outletNameEl = document.getElementById('deviceCodeModalOutletName');
-                            if (outletNameEl) outletNameEl.textContent = data.outlet_name;
-                        }
-
-                        const expiresMs = Date.parse(data.expires_at);
-                        if (deviceCodeCountdownTimer) clearInterval(deviceCodeCountdownTimer);
-
-                        const updateTimer = () => {
-                            const remainingMs = expiresMs - Date.now();
-                            const timerEl = document.getElementById('deviceCodeCountdownText');
-                            if (!timerEl) return;
-                            if (remainingMs <= 0) {
-                                timerEl.textContent = 'Kedaluwarsa (Silakan buat baru)';
-                                timerEl.className = 'text-rose-500 font-bold';
-                                if (deviceCodeCountdownTimer) clearInterval(deviceCodeCountdownTimer);
-                                return;
-                            }
-                            const mins = Math.floor(remainingMs / 60000);
-                            const secs = Math.floor((remainingMs % 60000) / 1000);
-                            timerEl.textContent = mins + 'm ' + String(secs).padStart(2, '0') + 's';
-                        };
-                        updateTimer();
-                        deviceCodeCountdownTimer = setInterval(updateTimer, 1000);
-
-                        if (resultSec) resultSec.classList.remove('hidden');
-                        if (genTxt) genTxt.textContent = 'Buat Kode Baru';
-                        if (typeof lucide !== 'undefined') lucide.createIcons();
+                        renderDeviceCodeResult(data);
                     } catch (err) {
                         if (errBanner) {
                             errBanner.textContent = err.message || 'Terjadi kesalahan saat membuat kode.';
@@ -600,6 +605,27 @@
                         if (genBtn) genBtn.disabled = false;
                     }
                 };
+
+                @if(session('cashier_login_code'))
+                    (() => {
+                        const flashed = @json(session('cashier_login_code'));
+                        const modal = document.getElementById('userDeviceCodeModal');
+                        if (!modal || !flashed || !flashed.code) return;
+                        activeCodeUrl = flashed.code_url || '';
+                        activeCashierUserId = flashed.user_id || '';
+                        const userNameEl = document.getElementById('deviceCodeModalUserName');
+                        const outletNameEl = document.getElementById('deviceCodeModalOutletName');
+                        if (userNameEl) userNameEl.textContent = flashed.user_name || 'Kasir';
+                        if (outletNameEl) outletNameEl.textContent = flashed.outlet_name || 'Outlet';
+                        const outletSelect = document.getElementById('deviceCodeOutletSelect');
+                        if (outletSelect && flashed.outlet_id) {
+                            outletSelect.value = String(flashed.outlet_id);
+                        }
+                        document.getElementById('deviceCodeErrorBanner')?.classList.add('hidden');
+                        openModal(modal, null);
+                        renderDeviceCodeResult(flashed);
+                    })();
+                @endif
 
                 document.getElementById('btnGenerateDeviceCodeAction')?.addEventListener('click', executeGenerateDeviceCode);
                 document.getElementById('btnCopyDeviceCode')?.addEventListener('click', async () => {

@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\ManualRegistrationController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\MobileAuthController;
+use App\Http\Controllers\Api\MobileCashierCodeAuthController;
 use App\Http\Controllers\Api\MobileBusinessReceiptController;
 use App\Http\Controllers\Api\MobileBusinessTaxController;
 use App\Http\Controllers\Api\MobileContextController;
@@ -32,6 +33,8 @@ Route::post('/v2/auth/google', [GoogleAuthController::class, 'authenticate'])
     ->middleware('throttle:10,1');
 Route::post('/v2/auth/login', [MobileAuthController::class, 'login'])
     ->middleware('throttle:6,1');
+Route::post('/v2/auth/cashier-code', [MobileCashierCodeAuthController::class, 'login'])
+    ->middleware('throttle:10,1');
 Route::post('/v2/auth/2fa/verify', [MobileAuthController::class, 'verifyTwoFactor'])
     ->middleware('throttle:10,1');
 Route::post('/v2/auth/password/forgot', [PasswordRecoveryController::class, 'forgot'])

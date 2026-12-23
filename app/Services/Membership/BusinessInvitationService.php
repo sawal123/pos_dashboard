@@ -179,6 +179,46 @@ class BusinessInvitationService
     }
 
     /**
+     * Create a passwordless cashier account (name + outlet only, no email/password needed).
+     * The cashier logs into POS Mobile using a 6-character login code issued by the owner.
+     */
+    public function createCashierWithoutEmail(
+        User $actor,
+        Business $business,
+        string $name,
+        int $outletId,
+    ): User {
+        return DB::transaction(function () use ($actor, $business, $name, $outletId): User {
+            $syntheticEmail = 'kasir.'.strtolower((string) Str::ulid()).'@kasir.local';
+
+            $user = User::create([
+                'name' => trim($name),
+                'email' => $syntheticEmail,
+                'password' => Str::random(40),
+                'password_login_enabled' => false,
+            ]);
+
+            $user->forceFill(['email_verified_at' => now()])->save();
+
+            $business->users()->attach($user->id, [
+                'role' => BusinessInvitation::ROLE_CASHIER,
+                'outlet_id' => $outletId,
+            ]);
+
+            $this->audit->record(
+                $business,
+                $actor,
+                MembershipAuditLog::ACTION_MEMBER_DIRECTLY_REGISTERED,
+                $user,
+                $syntheticEmail,
+                ['role' => BusinessInvitation::ROLE_CASHIER, 'mode' => 'cashier_code'],
+            );
+
+            return $user;
+        });
+    }
+
+    /**
      * Rotate the token and extend the expiry of a pending invitation.
      *
      * @return array{invitation: BusinessInvitation, token: string}

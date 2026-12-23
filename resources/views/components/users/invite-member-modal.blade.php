@@ -39,34 +39,43 @@
 
             <form method="POST" action="{{ route('users.invitations.store') }}" id="inviteMemberForm" class="p-5 space-y-4 overflow-y-auto flex-1">
                 @csrf
-                <input type="hidden" name="mode" id="inviteModeInput" value="{{ old('mode', 'direct') }}">
+                <input type="hidden" name="mode" id="inviteModeInput" value="{{ old('mode', 'cashier_code') }}">
 
                 {{-- Mode Switcher Tabs --}}
-                <div class="p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 grid grid-cols-2 gap-1 text-xs font-bold">
+                <div class="p-1 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700/80 grid grid-cols-3 gap-1 text-xs font-bold">
+                    <button
+                        type="button"
+                        id="tabCashierCodeBtn"
+                        onclick="setInviteModalMode('cashier_code')"
+                        class="py-2 px-2 rounded-lg text-center transition-all flex items-center justify-center gap-1 focus:outline-none"
+                    >
+                        <i data-lucide="key-round" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Kasir (Kode)</span>
+                    </button>
                     <button
                         type="button"
                         id="tabDirectRegisterBtn"
                         onclick="setInviteModalMode('direct')"
-                        class="py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1.5 focus:outline-none"
+                        class="py-2 px-2 rounded-lg text-center transition-all flex items-center justify-center gap-1 focus:outline-none"
                     >
-                        <i data-lucide="user-check" class="w-3.5 h-3.5"></i>
-                        <span>Daftarkan Langsung</span>
+                        <i data-lucide="user-check" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Akun Email</span>
                     </button>
                     <button
                         type="button"
                         id="tabEmailInviteBtn"
                         onclick="setInviteModalMode('invite')"
-                        class="py-2.5 px-3 rounded-lg text-center transition-all flex items-center justify-center gap-1.5 focus:outline-none"
+                        class="py-2 px-2 rounded-lg text-center transition-all flex items-center justify-center gap-1 focus:outline-none"
                     >
-                        <i data-lucide="mail" class="w-3.5 h-3.5"></i>
-                        <span>Kirim Undangan Email</span>
+                        <i data-lucide="mail" class="w-3.5 h-3.5 shrink-0"></i>
+                        <span>Undangan</span>
                     </button>
                 </div>
 
-                {{-- Name Field (Direct mode only) --}}
+                {{-- Name Field (Cashier Code & Direct mode) --}}
                 <div id="directNameContainer" class="space-y-1.5">
                     <label for="inviteMemberName" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
-                        Nama Lengkap
+                        Nama Lengkap / Nama Kasir
                     </label>
                     <input
                         id="inviteMemberName"
@@ -82,8 +91,8 @@
                     @enderror
                 </div>
 
-                {{-- Email Field (Always required) --}}
-                <div class="space-y-1.5">
+                {{-- Email Field (Direct & Invite modes only) --}}
+                <div id="inviteEmailContainer" class="space-y-1.5">
                     <label for="inviteMemberEmail" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
                         Alamat Email
                     </label>
@@ -91,7 +100,6 @@
                         id="inviteMemberEmail"
                         name="email"
                         type="email"
-                        required
                         maxlength="255"
                         value="{{ old('email') }}"
                         placeholder="nama@example.com"
@@ -138,7 +146,7 @@
                 </div>
 
                 {{-- Role Selection --}}
-                <div>
+                <div id="inviteRoleContainer">
                     <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-2">
                         Pilih Peran
                     </label>
@@ -220,11 +228,16 @@
 <script>
     function setInviteModalMode(mode) {
         const modeInput = document.getElementById('inviteModeInput');
+        const tabCashierCode = document.getElementById('tabCashierCodeBtn');
         const tabDirect = document.getElementById('tabDirectRegisterBtn');
         const tabInvite = document.getElementById('tabEmailInviteBtn');
         const directNameContainer = document.getElementById('directNameContainer');
+        const emailContainer = document.getElementById('inviteEmailContainer');
         const directPasswordContainer = document.getElementById('directPasswordContainer');
+        const roleContainer = document.getElementById('inviteRoleContainer');
+        const outletContainer = document.getElementById('cashierOutletSelectContainer');
         const nameInput = document.getElementById('inviteMemberName');
+        const emailInput = document.getElementById('inviteMemberEmail');
         const passInput = document.getElementById('inviteMemberPassword');
         const passConfInput = document.getElementById('inviteMemberPasswordConfirmation');
         const explText = document.getElementById('inviteModalExplText');
@@ -235,51 +248,76 @@
 
         modeInput.value = mode;
 
-        if (mode === 'direct') {
-            tabDirect.classList.add('bg-white', 'dark:bg-slate-900', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-            tabDirect.classList.remove('text-slate-600', 'dark:text-slate-400');
-            tabInvite.classList.remove('bg-white', 'dark:bg-slate-900', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-            tabInvite.classList.add('text-slate-600', 'dark:text-slate-400');
+        const activeClasses = ['bg-white', 'dark:bg-slate-900', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs'];
+        const inactiveClasses = ['text-slate-600', 'dark:text-slate-400'];
 
-            if (directNameContainer) directNameContainer.classList.remove('hidden');
-            if (directPasswordContainer) directPasswordContainer.classList.remove('hidden');
-            if (nameInput) {
-                nameInput.required = true;
-                nameInput.disabled = false;
+        [
+            [tabCashierCode, mode === 'cashier_code'],
+            [tabDirect, mode === 'direct'],
+            [tabInvite, mode === 'invite'],
+        ].forEach(([el, active]) => {
+            if (!el) return;
+            if (active) {
+                el.classList.add(...activeClasses);
+                el.classList.remove(...inactiveClasses);
+            } else {
+                el.classList.remove(...activeClasses);
+                el.classList.add(...inactiveClasses);
             }
-            if (passInput) {
-                passInput.required = true;
-                passInput.disabled = false;
+        });
+
+        if (mode === 'cashier_code') {
+            directNameContainer?.classList.remove('hidden');
+            emailContainer?.classList.add('hidden');
+            directPasswordContainer?.classList.add('hidden');
+            roleContainer?.classList.add('hidden');
+            outletContainer?.classList.remove('hidden');
+
+            if (nameInput) { nameInput.required = true; nameInput.disabled = false; }
+            if (emailInput) { emailInput.required = false; emailInput.disabled = true; }
+            if (passInput) { passInput.required = false; passInput.disabled = true; }
+            if (passConfInput) { passConfInput.required = false; passConfInput.disabled = true; }
+
+            if (explText) {
+                explText.textContent = 'Kasir tidak memerlukan email atau kata sandi. Setelah dibuat, Anda langsung mendapatkan kode login 6 karakter untuk diberikan ke kasir di POS Mobile.';
             }
-            if (passConfInput) {
-                passConfInput.required = true;
-                passConfInput.disabled = false;
+            if (submitText) submitText.textContent = 'Buat Kasir & Kode Login';
+            if (submitIcon) submitIcon.setAttribute('data-lucide', 'key-round');
+        } else if (mode === 'direct') {
+            directNameContainer?.classList.remove('hidden');
+            emailContainer?.classList.remove('hidden');
+            directPasswordContainer?.classList.remove('hidden');
+            roleContainer?.classList.remove('hidden');
+
+            if (nameInput) { nameInput.required = true; nameInput.disabled = false; }
+            if (emailInput) { emailInput.required = true; emailInput.disabled = false; }
+            if (passInput) { passInput.required = true; passInput.disabled = false; }
+            if (passConfInput) { passConfInput.required = true; passConfInput.disabled = false; }
+
+            const selectedRole = document.querySelector('#inviteMemberForm input[name="role"]:checked')?.value;
+            if (outletContainer) {
+                outletContainer.classList.toggle('hidden', selectedRole !== 'cashier');
             }
 
             if (explText) {
-                explText.textContent = 'Akun langsung aktif dengan kata sandi yang Anda tentukan. Pengguna dapat langsung login ke POS Web atau POS Mobile tanpa perlu konfirmasi email.';
+                explText.textContent = 'Akun langsung aktif dengan email & kata sandi yang Anda tentukan. Pengguna dapat langsung login tanpa konfirmasi email.';
             }
             if (submitText) submitText.textContent = 'Daftarkan Pengguna';
             if (submitIcon) submitIcon.setAttribute('data-lucide', 'user-check');
         } else {
-            tabInvite.classList.add('bg-white', 'dark:bg-slate-900', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-            tabInvite.classList.remove('text-slate-600', 'dark:text-slate-400');
-            tabDirect.classList.remove('bg-white', 'dark:bg-slate-900', 'text-indigo-600', 'dark:text-indigo-400', 'shadow-xs');
-            tabDirect.classList.add('text-slate-600', 'dark:text-slate-400');
+            directNameContainer?.classList.add('hidden');
+            emailContainer?.classList.remove('hidden');
+            directPasswordContainer?.classList.add('hidden');
+            roleContainer?.classList.remove('hidden');
 
-            if (directNameContainer) directNameContainer.classList.add('hidden');
-            if (directPasswordContainer) directPasswordContainer.classList.add('hidden');
-            if (nameInput) {
-                nameInput.required = false;
-                nameInput.disabled = true;
-            }
-            if (passInput) {
-                passInput.required = false;
-                passInput.disabled = true;
-            }
-            if (passConfInput) {
-                passConfInput.required = false;
-                passConfInput.disabled = true;
+            if (nameInput) { nameInput.required = false; nameInput.disabled = true; }
+            if (emailInput) { emailInput.required = true; emailInput.disabled = false; }
+            if (passInput) { passInput.required = false; passInput.disabled = true; }
+            if (passConfInput) { passConfInput.required = false; passConfInput.disabled = true; }
+
+            const selectedRole = document.querySelector('#inviteMemberForm input[name="role"]:checked')?.value;
+            if (outletContainer) {
+                outletContainer.classList.toggle('hidden', selectedRole !== 'cashier');
             }
 
             if (explText) {
@@ -295,13 +333,14 @@
     }
 
     (function() {
-        const initialMode = "{{ old('mode', 'direct') }}";
-        // Run immediately or on next microtask
+        const initialMode = "{{ old('mode', 'cashier_code') }}";
         setTimeout(function() {
             setInviteModalMode(initialMode);
 
             document.querySelectorAll('#inviteMemberForm input[name="role"]').forEach((radio) => {
                 radio.addEventListener('change', (e) => {
+                    const modeInput = document.getElementById('inviteModeInput');
+                    if (modeInput && modeInput.value === 'cashier_code') return;
                     const outletContainer = document.getElementById('cashierOutletSelectContainer');
                     if (outletContainer) {
                         if (e.target.value === 'cashier') {

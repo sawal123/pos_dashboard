@@ -36,7 +36,13 @@
                         <div class="font-bold text-slate-900 dark:text-white">{{ $user['name'] }}</div>
                     </td>
                     <td class="px-4 py-3 text-xs text-slate-600 dark:text-slate-300 break-all">
-                        {{ $user['email'] }}
+                        @if(str_ends_with((string) ($user['email'] ?? ''), '@kasir.local'))
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[11px] font-semibold">
+                                Login via Kode
+                            </span>
+                        @else
+                            {{ $user['email'] }}
+                        @endif
                     </td>
                     <td class="px-4 py-3">
                         <div class="flex flex-col gap-1 items-start">
@@ -85,10 +91,10 @@
                                         data-outlet-name="{{ $user['outlet_label'] ?? '' }}"
                                         data-code-url="{{ route('users.members.device-code', $user['id']) }}"
                                         class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/50 dark:bg-amber-950/30 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40 font-semibold text-xs transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
-                                        title="Buat kode verifikasi perangkat 4 digit untuk HP kasir ini"
+                                        title="Buat kode login 6 karakter untuk kasir ini"
                                     >
-                                        <i data-lucide="smartphone" class="w-4 h-4 text-amber-500"></i>
-                                        Kode Perangkat
+                                        <i data-lucide="key-round" class="w-4 h-4 text-amber-500"></i>
+                                        Kode Login
                                     </button>
                                 @endif
                                 <button

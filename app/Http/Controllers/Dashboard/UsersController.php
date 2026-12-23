@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use App\Exceptions\DevicePairingException;
+use App\Exceptions\CashierLoginCodeException;
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Models\CashierLoginCode;
 use App\Services\Dashboard\DashboardUsersData;
-use App\Services\Devices\DevicePairingService;
+use App\Services\Devices\CashierLoginCodeService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,7 +19,7 @@ class UsersController extends Controller
 {
     public function __construct(
         protected DashboardUsersData $usersData,
-        protected DevicePairingService $pairing,
+        protected CashierLoginCodeService $cashierLoginCodes,
     ) {}
 
     public function index(Request $request): View
@@ -63,7 +64,7 @@ class UsersController extends Controller
     }
 
     /**
-     * Generate a 4-digit device pairing / verification code for a specific cashier member.
+     * Generate a 6-character passwordless login code for a specific cashier member.
      */
     public function generateDeviceCode(Request $request, int $userId): JsonResponse|RedirectResponse
     {
@@ -92,32 +93,35 @@ class UsersController extends Controller
         }
 
         try {
-            $result = $this->pairing->issue($currentBusiness, (int) $outletId, $request->user());
-            $outletName = $result['pairing']->outlet?->name ?? 'Outlet';
+            $result = $this->cashierLoginCodes->issue($currentBusiness, $member, (int) $outletId, $request->user());
+            $outletName = $result['loginCode']->outlet?->name ?? 'Outlet';
 
             if ($request->wantsJson()) {
                 return response()->json([
                     'success' => true,
-                    'message' => 'Kode verifikasi perangkat kasir berhasil dibuat.',
+                    'message' => 'Kode login kasir berhasil dibuat.',
                     'code' => $result['code'],
                     'user_id' => $member->id,
                     'user_name' => $member->name,
                     'outlet_id' => (int) $outletId,
                     'outlet_name' => $outletName,
-                    'expires_at' => $result['pairing']->expires_at->toIso8601String(),
-                    'ttl_minutes' => \App\Models\DevicePairingCode::TTL_MINUTES,
+                    'expires_at' => $result['loginCode']->expires_at->toIso8601String(),
+                    'ttl_minutes' => CashierLoginCode::TTL_MINUTES,
                 ]);
             }
 
-            return back()->with('status', 'Kode verifikasi perangkat kasir dibuat.')
-                ->with('pairing_code', [
-                    'id' => $result['pairing']->id,
+            return back()->with('status', 'Kode login kasir dibuat.')
+                ->with('cashier_login_code', [
                     'code' => $result['code'],
+                    'user_id' => $member->id,
                     'user_name' => $member->name,
-                    'outlet' => $outletName,
-                    'expires_at' => $result['pairing']->expires_at->toIso8601String(),
+                    'outlet_id' => (int) $outletId,
+                    'outlet_name' => $outletName,
+                    'expires_at' => $result['loginCode']->expires_at->toIso8601String(),
+                    'ttl_minutes' => CashierLoginCode::TTL_MINUTES,
+                    'code_url' => route('users.members.device-code', $member->id),
                 ]);
-        } catch (DevicePairingException $e) {
+        } catch (CashierLoginCodeException $e) {
             if ($request->wantsJson()) {
                 return response()->json(['message' => $e->getMessage()], $e->status);
             }
