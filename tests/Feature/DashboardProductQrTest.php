@@ -8,8 +8,8 @@ use App\Models\Business;
 use App\Models\Product;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Services\Dashboard\CatalogManagementService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class DashboardProductQrTest extends TestCase
@@ -275,7 +275,7 @@ class DashboardProductQrTest extends TestCase
             'price' => 10000,
         ]);
 
-        $catalogService = app(\App\Services\Dashboard\CatalogManagementService::class);
+        $catalogService = app(CatalogManagementService::class);
         $updated = $catalogService->updateProduct($product, [
             'name' => 'Nama Baru',
             'price' => 12000,
@@ -285,4 +285,3 @@ class DashboardProductQrTest extends TestCase
         $this->assertSame('Nama Baru', $updated->name);
     }
 }
-

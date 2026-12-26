@@ -3,7 +3,6 @@
 namespace Tests\Feature;
 
 use App\Models\Business;
-use App\Models\Product;
 use App\Models\Subscription;
 use App\Models\Unit;
 use App\Models\User;
@@ -173,4 +172,3 @@ class UnitManagementTest extends TestCase
         return [$business, $user];
     }
 }
-

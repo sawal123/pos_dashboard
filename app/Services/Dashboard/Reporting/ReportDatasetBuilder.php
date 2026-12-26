@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Builds the report dataset for a business + filter combination.
@@ -41,12 +42,12 @@ final class ReportDatasetBuilder
 
         $salesQuery = Sale::query()
             ->where('business_id', $businessId)
-            ->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(status)'), ['completed', 'paid', 'siap'])
+            ->whereIn(DB::raw('LOWER(status)'), ['completed', 'paid', 'siap'])
             ->where(function ($q) {
                 $q->whereNull('order_status')
-                    ->orWhereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(order_status)'), ['batal', 'cancelled', 'canceled', 'dibatalkan']);
+                    ->orWhereNotIn(DB::raw('LOWER(order_status)'), ['batal', 'cancelled', 'canceled', 'dibatalkan']);
             })
-            ->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(payment_status)'), ['paid', 'lunas']);
+            ->whereIn(DB::raw('LOWER(payment_status)'), ['paid', 'lunas']);
         $this->applyFilters($salesQuery, 'sold_at', $filters, $window);
 
         $expenseQuery = Expense::query()

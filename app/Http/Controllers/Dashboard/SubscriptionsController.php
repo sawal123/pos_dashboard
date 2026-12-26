@@ -13,6 +13,7 @@ use App\Services\Subscription\MobileSubscriptionPlanCatalog;
 use App\Services\Subscription\PremiumPolicy;
 use App\Services\Subscription\PricingUnavailableException;
 use App\Services\Subscription\SubscriptionCheckoutService;
+use App\Services\Subscription\SubscriptionPaymentCancellationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
@@ -62,7 +63,7 @@ class SubscriptionsController extends Controller
         foreach ($pendingPayments as $pending) {
             try {
                 $this->webhookService->syncPaymentStatus($pending);
-            } catch (\Throwable) {
+            } catch (Throwable) {
                 // Silently continue if gateway status check is temporarily unreachable
             }
         }
@@ -194,8 +195,8 @@ class SubscriptionsController extends Controller
         }
 
         try {
-            app(\App\Services\Subscription\SubscriptionPaymentCancellationService::class)->cancel($payment);
-        } catch (\Throwable) {
+            app(SubscriptionPaymentCancellationService::class)->cancel($payment);
+        } catch (Throwable) {
             if ($payment->provider === SubscriptionPayment::PROVIDER_MIDTRANS) {
                 $this->midtrans->cancelTransaction($payment->provider_order_id);
             }
@@ -227,7 +228,7 @@ class SubscriptionsController extends Controller
         try {
             $this->webhookService->syncPaymentStatus($payment);
             $payment->refresh();
-        } catch (\Throwable $e) {
+        } catch (Throwable $e) {
             return back()->withErrors([
                 'sync' => 'Gagal memeriksa status pembayaran ke Midtrans: '.$e->getMessage(),
             ]);

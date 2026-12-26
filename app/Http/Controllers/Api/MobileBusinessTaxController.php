@@ -57,4 +57,3 @@ class MobileBusinessTaxController extends Controller
         ]);
     }
 }
-

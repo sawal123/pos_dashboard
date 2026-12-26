@@ -13,7 +13,6 @@ use App\Models\User;
 use App\Services\Payment\PaymentMethodService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Str;
-use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
 class PaymentMethodsManagementTest extends TestCase

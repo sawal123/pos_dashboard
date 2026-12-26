@@ -75,6 +75,7 @@ class UsersController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['message' => 'Anggota tidak ditemukan pada bisnis ini.'], 404);
             }
+
             return back()->withErrors(['device_code' => 'Anggota tidak ditemukan pada bisnis ini.']);
         }
 
@@ -89,6 +90,7 @@ class UsersController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['message' => 'Outlet aktif belum tersedia pada bisnis ini.'], 422);
             }
+
             return back()->withErrors(['device_code' => 'Outlet aktif belum tersedia pada bisnis ini.']);
         }
 
@@ -125,6 +127,7 @@ class UsersController extends Controller
             if ($request->wantsJson()) {
                 return response()->json(['message' => $e->getMessage()], $e->status);
             }
+
             return back()->withErrors(['device_code' => $e->getMessage()]);
         }
     }

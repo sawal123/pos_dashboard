@@ -45,7 +45,7 @@ class DashboardOverviewData
         if ($numericOutletId !== null) {
             $outlet = Outlet::where('business_id', $businessId)->where('id', $numericOutletId)->first();
             if ($outlet) {
-                $selectedOutletName = $outlet->name . ($outlet->is_primary ? ' (Utama)' : '');
+                $selectedOutletName = $outlet->name.($outlet->is_primary ? ' (Utama)' : '');
             }
         }
 

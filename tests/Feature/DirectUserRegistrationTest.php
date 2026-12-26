@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Mail\BusinessInvitationMail;
 use App\Models\Business;
 use App\Models\BusinessInvitation;
 use App\Models\MembershipAuditLog;
@@ -234,7 +235,7 @@ class DirectUserRegistrationTest extends TestCase
         $response->assertRedirect(route('users.index'));
         $response->assertSessionHas('status');
 
-        Mail::assertQueued(\App\Mail\BusinessInvitationMail::class);
+        Mail::assertQueued(BusinessInvitationMail::class);
     }
 
     /**

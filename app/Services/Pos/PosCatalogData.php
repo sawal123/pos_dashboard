@@ -10,7 +10,9 @@ use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Promo;
+use App\Models\Shift;
 use App\Services\Catalog\OutletPricing;
+use App\Services\Payment\PaymentMethodService;
 use Illuminate\Support\Carbon;
 
 class PosCatalogData
@@ -45,7 +47,7 @@ class PosCatalogData
         }
 
         // Attach active open shift to each outlet for modal preview
-        $openShifts = \App\Models\Shift::query()
+        $openShifts = Shift::query()
             ->where('business_id', $business->id)
             ->where('status', 'open')
             ->get()
@@ -236,7 +238,7 @@ class PosCatalogData
                 ->all();
         }
 
-        $paymentMethods = app(\App\Services\Payment\PaymentMethodService::class)
+        $paymentMethods = app(PaymentMethodService::class)
             ->forOutlet($business, $activeOutlet)
             ->map(fn ($pm) => [
                 'id' => (int) $pm->id,

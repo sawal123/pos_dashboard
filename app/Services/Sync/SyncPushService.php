@@ -32,7 +32,7 @@ class SyncPushService
 {
     public function __construct(
         private readonly SyncAuthorizationPolicy $authorizationPolicy,
-        private readonly ProductCodeService $productCodeService = new ProductCodeService(),
+        private readonly ProductCodeService $productCodeService = new ProductCodeService,
     ) {}
 
     /**
