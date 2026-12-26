@@ -144,6 +144,7 @@
         />
 
         {{-- ==================== 4. DATA LIST / EMPTY STATE ==================== --}}
+        <div id="catalogResultsContainer" class="space-y-4 transition-opacity duration-150">
         @if($activeTab === 'variants' && !($hasCloudAccess ?? false))
             <div id="panelVariants" role="tabpanel" aria-labelledby="tabVariants" class="catalog-panel space-y-4">
                 <div class="rounded-2xl border border-amber-200/80 dark:border-amber-900/60 bg-gradient-to-br from-amber-50/60 via-white to-indigo-50/40 dark:from-slate-900 dark:via-slate-900/90 dark:to-indigo-950/30 p-6 md:p-8 text-center max-w-2xl mx-auto shadow-xs space-y-5">
@@ -289,6 +290,7 @@
                 :active-tab="$activeTab"
             />
         @endif
+        </div>
 
         {{-- ==================== 6. DETAIL DRAWER ==================== --}}
         <x-products.detail-drawer :can-manage="$canManageCatalog" />
@@ -652,24 +654,164 @@
                 }, 300);
             }
 
-            // Event Delegation for Opening Product / Service Drawer
-            document.querySelectorAll('.view-product-detail-btn, .view-service-detail-btn').forEach(btn => {
-                btn.onclick = () => {
-                    lastTriggerElement = btn;
-                    const rowOrCard = btn.closest('.product-row, .product-card, .service-row, .service-card');
-                    if (rowOrCard) {
-                        const raw = rowOrCard.getAttribute('data-raw');
-                        if (raw) {
-                            try {
-                                const data = JSON.parse(raw);
-                                openDrawer(data);
-                            } catch (e) {
-                                console.error('Failed to parse item data', e);
-                            }
+            // Event Delegation for Opening Product / Service Drawer (works across realtime search swaps)
+            root.addEventListener('click', (event) => {
+                const btn = event.target instanceof Element
+                    ? event.target.closest('.view-product-detail-btn, .view-service-detail-btn')
+                    : null;
+                if (!btn) return;
+                lastTriggerElement = btn;
+                const rowOrCard = btn.closest('.product-row, .product-card, .service-row, .service-card');
+                if (rowOrCard) {
+                    const raw = rowOrCard.getAttribute('data-raw');
+                    if (raw) {
+                        try {
+                            const data = JSON.parse(raw);
+                            openDrawer(data);
+                        } catch (e) {
+                            console.error('Failed to parse item data', e);
                         }
                     }
-                };
+                }
             });
+
+            // ========== REALTIME SEARCH, FILTER & PAGINATION (NO PAGE REFRESH) ==========
+            (() => {
+                const filterForm = document.getElementById('productsFilterForm');
+                const resultsContainer = document.getElementById('catalogResultsContainer');
+                const searchInput = document.getElementById('searchCatalogInput');
+                const searchSpinner = document.getElementById('searchCatalogSpinner');
+                const clearSearchBtn = document.getElementById('clearCatalogSearchBtn');
+                const resetBtn = document.getElementById('resetFilterBtn');
+                const selectIds = ['filterCategory', 'filterStatus', 'filterStockStatus'];
+
+                if (!filterForm || !resultsContainer) return;
+
+                let debounceTimer = null;
+                let activeController = null;
+
+                const syncClearButton = () => {
+                    if (!clearSearchBtn || !searchInput) return;
+                    const hasValue = searchInput.value.trim().length > 0;
+                    const isLoading = searchSpinner && !searchSpinner.classList.contains('hidden');
+                    clearSearchBtn.classList.toggle('hidden', !hasValue || Boolean(isLoading));
+                };
+
+                const setLoading = (loading) => {
+                    if (searchSpinner) searchSpinner.classList.toggle('hidden', !loading);
+                    resultsContainer.classList.toggle('opacity-60', loading);
+                    syncClearButton();
+                };
+
+                const buildFilterUrl = (overrideUrl = null) => {
+                    if (overrideUrl) return overrideUrl;
+                    const url = new URL(filterForm.action, window.location.origin);
+                    const formData = new FormData(filterForm);
+                    for (const [key, rawVal] of formData.entries()) {
+                        const val = String(rawVal).trim();
+                        if (val === '' || val === 'all') continue;
+                        url.searchParams.set(key, val);
+                    }
+                    return url.toString();
+                };
+
+                const fetchCatalogResults = async (overrideUrl = null) => {
+                    const targetUrl = buildFilterUrl(overrideUrl);
+
+                    if (activeController) {
+                        activeController.abort();
+                    }
+                    activeController = new AbortController();
+                    setLoading(true);
+
+                    try {
+                        const res = await fetch(targetUrl, {
+                            method: 'GET',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'text/html',
+                            },
+                            signal: activeController.signal,
+                        });
+
+                        if (!res.ok) {
+                            throw new Error('Gagal memuat data katalog.');
+                        }
+
+                        const html = await res.text();
+                        const doc = new DOMParser().parseFromString(html, 'text/html');
+                        const nextResults = doc.getElementById('catalogResultsContainer');
+
+                        if (nextResults) {
+                            resultsContainer.innerHTML = nextResults.innerHTML;
+                            window.history.replaceState({}, '', targetUrl);
+                            if (typeof lucide !== 'undefined') {
+                                lucide.createIcons();
+                            } else if (typeof window.initIcons === 'function') {
+                                window.initIcons();
+                            }
+                        }
+                    } catch (err) {
+                        if (err?.name !== 'AbortError') {
+                            console.error('Realtime catalog search error:', err);
+                        }
+                    } finally {
+                        setLoading(false);
+                    }
+                };
+
+                filterForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    void fetchCatalogResults();
+                });
+
+                searchInput?.addEventListener('input', () => {
+                    syncClearButton();
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    debounceTimer = setTimeout(() => {
+                        void fetchCatalogResults();
+                    }, 250);
+                });
+
+                clearSearchBtn?.addEventListener('click', () => {
+                    if (!searchInput) return;
+                    searchInput.value = '';
+                    syncClearButton();
+                    searchInput.focus();
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    void fetchCatalogResults();
+                });
+
+                selectIds.forEach((id) => {
+                    document.getElementById(id)?.addEventListener('change', () => {
+                        if (debounceTimer) clearTimeout(debounceTimer);
+                        void fetchCatalogResults();
+                    });
+                });
+
+                resetBtn?.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    if (searchInput) searchInput.value = '';
+                    selectIds.forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = 'all';
+                    });
+                    syncClearButton();
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    void fetchCatalogResults(resetBtn.href);
+                });
+
+                resultsContainer.addEventListener('click', (event) => {
+                    const link = event.target instanceof Element
+                        ? event.target.closest('#catalogPagination a[href]')
+                        : null;
+                    if (!link) return;
+                    event.preventDefault();
+                    if (debounceTimer) clearTimeout(debounceTimer);
+                    void fetchCatalogResults(link.href);
+                });
+            })();
 
             if (closeDrawerBtn) closeDrawerBtn.onclick = closeDrawer;
             if (closeDrawerFooterBtn) closeDrawerFooterBtn.onclick = closeDrawer;
