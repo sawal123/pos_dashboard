@@ -132,6 +132,7 @@ class VariantManagementService
                         if ($option) {
                             $option->update($optionData);
                             $keptOptionIds[] = $option->id;
+
                             continue;
                         }
                     }
@@ -171,4 +172,3 @@ class VariantManagementService
         });
     }
 }
-

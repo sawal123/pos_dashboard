@@ -10,10 +10,12 @@ use App\Models\Sale;
 use App\Services\Authorization\BusinessPermission;
 use App\Services\Catalog\OutletPricing;
 use App\Services\Dashboard\DashboardTransactionsData;
+use App\Services\Payment\PaymentMethodService;
 use App\Services\Pos\PosCheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
@@ -84,7 +86,7 @@ class TransactionsController extends Controller
         $data = $this->transactionsData->get($currentBusiness, $filters);
 
         $paymentMethods = $currentBusiness
-            ? app(\App\Services\Payment\PaymentMethodService::class)->ensureDefaults($currentBusiness)
+            ? app(PaymentMethodService::class)->ensureDefaults($currentBusiness)
             : collect();
 
         return view('transactions.index', [
@@ -209,7 +211,7 @@ class TransactionsController extends Controller
                     'status_raw' => $canonicalStatus,
                     'order_status' => $canonicalOrderStatus,
                     'order_status_raw' => $canonicalOrderStatus,
-                    'paid_at' => $sale->paid_at ? \Illuminate\Support\Carbon::parse($sale->paid_at)->setTimezone('Asia/Jakarta')->format('d M Y, H:i') : null,
+                    'paid_at' => $sale->paid_at ? Carbon::parse($sale->paid_at)->setTimezone('Asia/Jakarta')->format('d M Y, H:i') : null,
                     'cash_received' => $cashReceived,
                     'change_amount' => $changeAmount,
                     'note' => $sale->note,

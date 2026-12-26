@@ -23,6 +23,7 @@ use InvalidArgumentException;
 class ProductCodeService
 {
     public const CODE_PREFIX = 'NXP-';
+
     public const MAX_LENGTH = 255;
 
     /**
@@ -36,7 +37,7 @@ class ProductCodeService
         }
 
         if (mb_strlen($code) > self::MAX_LENGTH) {
-            return "Field {$field} maksimal " . self::MAX_LENGTH . " karakter.";
+            return "Field {$field} maksimal ".self::MAX_LENGTH.' karakter.';
         }
 
         if (preg_match('/[\x00-\x1F\x7F]/', $code)) {
@@ -125,7 +126,7 @@ class ProductCodeService
     {
         $maxAttempts = 10;
         for ($i = 0; $i < $maxAttempts; $i++) {
-            $code = self::CODE_PREFIX . strtoupper(Str::uuid()->toString());
+            $code = self::CODE_PREFIX.strtoupper(Str::uuid()->toString());
 
             $conflict = $this->checkBarcodeConflict($business->id, $code);
             if ($conflict === null) {
@@ -192,7 +193,7 @@ class ProductCodeService
 
         $renderer = new ImageRenderer(
             new RendererStyle($size, 2),
-            new SvgImageBackEnd()
+            new SvgImageBackEnd
         );
 
         $writer = new Writer($renderer);
@@ -239,7 +240,7 @@ class ProductCodeService
         imagestring($image, $font, $nameX, $padding + 6, $name, $black);
 
         // Subheader: SKU (small)
-        $skuText = 'SKU: ' . mb_strimwidth((string) $product->sku, 0, 30, '...');
+        $skuText = 'SKU: '.mb_strimwidth((string) $product->sku, 0, 30, '...');
         $fontSmall = 2;
         $skuWidth = imagefontwidth($fontSmall) * strlen($skuText);
         $skuX = max(10, (int) (($width - $skuWidth) / 2));
@@ -282,4 +283,3 @@ class ProductCodeService
         return $pngData;
     }
 }
-

@@ -49,4 +49,3 @@ class UpdateCashierPinShiftRequest extends FormRequest
         ];
     }
 }
-

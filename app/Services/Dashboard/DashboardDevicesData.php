@@ -5,6 +5,7 @@ namespace App\Services\Dashboard;
 use App\Models\Business;
 use App\Models\Device;
 use App\Models\Outlet;
+use App\Services\Subscription\CloudDeviceLimit;
 use DateTimeInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -15,9 +16,9 @@ class DashboardDevicesData
     public const PER_PAGE = 25;
 
     public function __construct(
-        protected ?\App\Services\Subscription\CloudDeviceLimit $deviceLimit = null
+        protected ?CloudDeviceLimit $deviceLimit = null
     ) {
-        $this->deviceLimit ??= app(\App\Services\Subscription\CloudDeviceLimit::class);
+        $this->deviceLimit ??= app(CloudDeviceLimit::class);
     }
 
     /**

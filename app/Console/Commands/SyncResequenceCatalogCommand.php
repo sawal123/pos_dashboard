@@ -33,6 +33,7 @@ class SyncResequenceCatalogCommand extends Command
             $business = Business::find((int) $businessId);
             if (! $business) {
                 $this->error("Business with ID {$businessId} not found.");
+
                 return self::FAILURE;
             }
             $businesses = collect([$business]);
@@ -52,4 +53,3 @@ class SyncResequenceCatalogCommand extends Command
         return self::SUCCESS;
     }
 }
-

@@ -3,6 +3,8 @@
 namespace Tests\Feature\Settings;
 
 use App\Livewire\Settings\Profile;
+use App\Models\Business;
+use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -21,10 +23,10 @@ class ProfileUpdateTest extends TestCase
 
     public function test_profile_page_preserves_dashboard_sidebar_and_business_context(): void
     {
-        $user = \App\Models\User::factory()->create(['email_verified_at' => now()]);
-        $business = \App\Models\Business::factory()->create(['name' => 'Kedai Kopi Mantap']);
+        $user = User::factory()->create(['email_verified_at' => now()]);
+        $business = Business::factory()->create(['name' => 'Kedai Kopi Mantap']);
         $user->businesses()->attach($business->id, ['role' => 'owner']);
-        \App\Models\Subscription::factory()->cloud()->create(['business_id' => $business->id]);
+        Subscription::factory()->cloud()->create(['business_id' => $business->id]);
 
         $response = $this->actingAs($user)->get('/settings/profile');
         $response->assertOk();

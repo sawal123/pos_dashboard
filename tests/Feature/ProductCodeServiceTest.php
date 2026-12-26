@@ -19,7 +19,7 @@ class ProductCodeServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->service = new ProductCodeService();
+        $this->service = new ProductCodeService;
     }
 
     public function test_validate_code_rules(): void
@@ -124,4 +124,3 @@ class ProductCodeServiceTest extends TestCase
         $this->assertSame("\x89PNG\r\n\x1a\n", substr($png, 0, 8));
     }
 }
-

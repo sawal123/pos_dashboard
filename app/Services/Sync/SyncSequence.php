@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\SyncCounter;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 class SyncSequence
 {
@@ -90,7 +91,7 @@ class SyncSequence
                     $currentSeq++;
                     $updates = ['sync_sequence' => $currentSeq];
                     if (empty($record->sync_id)) {
-                        $updates['sync_id'] = (string) \Illuminate\Support\Str::uuid();
+                        $updates['sync_id'] = (string) Str::uuid();
                     }
                     if (empty($record->sync_version) || $record->sync_version < 1) {
                         $updates['sync_version'] = 1;

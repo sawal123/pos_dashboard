@@ -26,6 +26,7 @@ class SyncPullService
     public function __construct(
         private readonly OutletPricing $outletPricing = new OutletPricing,
     ) {}
+
     /**
      * Fetch delta changes for a device starting after a given sequence cursor.
      *

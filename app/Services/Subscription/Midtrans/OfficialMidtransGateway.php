@@ -6,6 +6,7 @@ use App\Models\Business;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Log;
 use Midtrans\Config;
 use Midtrans\Snap;
 use Midtrans\Transaction;
@@ -127,7 +128,7 @@ final class OfficialMidtransGateway implements MidtransGateway
                 payload: $verified,
             );
         } catch (\Throwable $e) {
-            \Illuminate\Support\Facades\Log::warning('Midtrans checkTransactionStatus failed', [
+            Log::warning('Midtrans checkTransactionStatus failed', [
                 'order_id' => $orderId,
                 'error' => $e->getMessage(),
             ]);

@@ -7,7 +7,6 @@ use App\Models\Customer;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Product;
-use App\Models\Sale;
 use App\Models\Shift;
 use App\Models\Subscription;
 use App\Models\User;

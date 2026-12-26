@@ -21,7 +21,8 @@ class SubscriptionPaymentHistoryTest extends TestCase
     {
         parent::setUp();
 
-        $this->app->instance(MidtransGateway::class, new class implements MidtransGateway {
+        $this->app->instance(MidtransGateway::class, new class implements MidtransGateway
+        {
             public function isConfigured(): bool
             {
                 return true;
@@ -206,13 +207,25 @@ class SubscriptionPaymentHistoryTest extends TestCase
             'expires_at' => now()->addMinutes(30),
         ]);
 
-        $this->app->instance(MidtransGateway::class, new class implements MidtransGateway {
-            public function isConfigured(): bool { return true; }
-            public function createSnapTransaction(SubscriptionPayment $payment, Business $business, User $user): MidtransSnapResponse {
+        $this->app->instance(MidtransGateway::class, new class implements MidtransGateway
+        {
+            public function isConfigured(): bool
+            {
+                return true;
+            }
+
+            public function createSnapTransaction(SubscriptionPayment $payment, Business $business, User $user): MidtransSnapResponse
+            {
                 return new MidtransSnapResponse('t', 'u');
             }
-            public function verifyNotification(array $payload): ?MidtransNotificationResult { return null; }
-            public function checkTransactionStatus(string $orderId): ?MidtransNotificationResult {
+
+            public function verifyNotification(array $payload): ?MidtransNotificationResult
+            {
+                return null;
+            }
+
+            public function checkTransactionStatus(string $orderId): ?MidtransNotificationResult
+            {
                 return new MidtransNotificationResult(
                     orderId: $orderId,
                     transactionStatus: 'settlement',
@@ -222,7 +235,11 @@ class SubscriptionPaymentHistoryTest extends TestCase
                     payload: ['status_code' => '200'],
                 );
             }
-            public function cancelTransaction(string $orderId): bool { return true; }
+
+            public function cancelTransaction(string $orderId): bool
+            {
+                return true;
+            }
         });
 
         $response = $this->actingAs($user)
@@ -237,4 +254,3 @@ class SubscriptionPaymentHistoryTest extends TestCase
         $this->assertSame('trx-12345', $payment->provider_transaction_id);
     }
 }
-
