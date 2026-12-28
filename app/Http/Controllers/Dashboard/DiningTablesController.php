@@ -10,7 +10,6 @@ use App\Models\Outlet;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -34,7 +33,7 @@ class DiningTablesController extends Controller
             ->with('outlet');
 
         if (! empty($filters['q'])) {
-            $searchTerm = '%' . trim($filters['q']) . '%';
+            $searchTerm = '%'.trim($filters['q']).'%';
             $query->where('name', 'like', $searchTerm);
         }
 
@@ -178,7 +177,7 @@ class DiningTablesController extends Controller
         DB::transaction(function () use ($business, $outletId, $prefix, $start, $end, $padZeros, $capacity) {
             for ($i = $start; $i <= $end; $i++) {
                 $numStr = $padZeros ? sprintf('%02d', $i) : (string) $i;
-                $tableName = $prefix . ' ' . $numStr;
+                $tableName = $prefix.' '.$numStr;
 
                 DiningTable::create([
                     'business_id' => $business->id,

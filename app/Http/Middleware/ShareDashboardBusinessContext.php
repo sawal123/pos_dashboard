@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\Business;
 use App\Services\Authorization\BusinessAuthorizer;
 use App\Services\Dashboard\DashboardBusinessContext;
 use Closure;
@@ -60,7 +61,7 @@ class ShareDashboardBusinessContext
                     ->get()
                 : collect();
 
-            if ($businessRole === \App\Models\Business::ROLE_CASHIER && $businessOutletId !== null) {
+            if ($businessRole === Business::ROLE_CASHIER && $businessOutletId !== null) {
                 // Cashier is strictly restricted to their assigned outlet
                 $outlets = $outlets->where('id', (int) $businessOutletId)->values();
                 $activeOutlet = $outlets->first();

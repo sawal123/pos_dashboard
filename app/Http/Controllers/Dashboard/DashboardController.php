@@ -65,7 +65,7 @@ class DashboardController extends Controller
             }
         } elseif (session()->get('dashboard.outlet_user_selected') === true && session('dashboard.active_outlet_id') !== 'all') {
             $selectedOutletId = (int) session('dashboard.active_outlet_id');
-        } elseif ($role === \App\Models\Business::ROLE_CASHIER && $activeOutlet) {
+        } elseif ($role === Business::ROLE_CASHIER && $activeOutlet) {
             $selectedOutletId = (int) $activeOutlet->id;
         }
 

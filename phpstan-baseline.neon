@@ -1,0 +1,445 @@
+parameters:
+	ignoreErrors:
+		-
+			message: '#^Access to an undefined property App\\Models\\Business\:\:\$pivot\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Api/MobileContextController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$outlet_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Dashboard/BusinessContextController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$role\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Dashboard/BusinessContextController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/BusinessInvitationsController.php
+
+		-
+			message: '#^Property App\\Models\\Business\:\:\$max_devices \(int\<0, max\>\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/Dashboard/BusinessSettingsController.php
+
+		-
+			message: '#^Property App\\Models\\Business\:\:\$max_devices \(int\<0, max\>\) does not accept int\.$#'
+			identifier: assign.propertyType
+			count: 1
+			path: app/Http/Controllers/Dashboard/DevicesController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 3
+			path: app/Http/Controllers/Dashboard/GuideChatController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>table_management_enabled" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/GuideChatController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Dashboard/PaymentMethodsController.php
+
+		-
+			message: '#^Method App\\Http\\Controllers\\Dashboard\\PosController\:\:activeQueueQuery\(\) has no return type specified\.$#'
+			identifier: missingType.return
+			count: 1
+			path: app/Http/Controllers/Dashboard/PosController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/PosController.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Http/Controllers/Dashboard/TransactionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/TransactionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>tax_enabled" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/TransactionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>tax_rate" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/TransactionsController.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Dashboard/UsersController.php
+
+		-
+			message: '#^Parameter \#1 \$content of function response expects array\|Illuminate\\Contracts\\View\\View\|string\|null, string\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Http/Controllers/PwaController.php
+
+		-
+			message: '#^Method App\\Models\\Business\:\:receiptLogoPayload\(\) return type has no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Models/Business.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/CashierLoginCode.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Support\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/CashierLoginCode.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between Illuminate\\Support\\Carbon and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Models/DevicePairingCode.php
+
+		-
+			message: '#^Strict comparison using \=\=\= between Illuminate\\Support\\Carbon and null will always evaluate to false\.$#'
+			identifier: identical.alwaysFalse
+			count: 1
+			path: app/Models/DevicePairingCode.php
+
+		-
+			message: '#^Class App\\Models\\DiningTable uses generic trait Illuminate\\Database\\Eloquent\\Factories\\HasFactory but does not specify its types\: TFactory$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/DiningTable.php
+
+		-
+			message: '#^Method App\\Models\\DiningTable\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/DiningTable.php
+
+		-
+			message: '#^Method App\\Models\\DiningTable\:\:outlet\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/DiningTable.php
+
+		-
+			message: '#^Method App\\Models\\PaymentMethod\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/PaymentMethod.php
+
+		-
+			message: '#^Method App\\Models\\PaymentMethod\:\:outlets\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsToMany does not specify its types\: TRelatedModel, TDeclaringModel, TPivotModel, TAccessor \(2\-4 required\)$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/PaymentMethod.php
+
+		-
+			message: '#^Method App\\Models\\ProductCostHistory\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductCostHistory.php
+
+		-
+			message: '#^Method App\\Models\\ProductCostHistory\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductCostHistory.php
+
+		-
+			message: '#^Method App\\Models\\ProductCostHistory\:\:user\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductCostHistory.php
+
+		-
+			message: '#^Method App\\Models\\ProductRecipeItem\:\:business\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductRecipeItem.php
+
+		-
+			message: '#^Method App\\Models\\ProductRecipeItem\:\:componentProduct\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductRecipeItem.php
+
+		-
+			message: '#^Method App\\Models\\ProductRecipeItem\:\:product\(\) return type with generic class Illuminate\\Database\\Eloquent\\Relations\\BelongsTo does not specify its types\: TRelatedModel, TDeclaringModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Models/ProductRecipeItem.php
+
+		-
+			message: '#^Method App\\Services\\Auth\\GoogleAccountService\:\:hasUnprovisionedRegistration\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/Auth/GoogleAccountService.php
+
+		-
+			message: '#^Call to function is_array\(\) with array\{price\?\: int\|string\|null, promo_price\?\: int\|string\|null, is_available\?\: bool\|int\|string\|null\} will always evaluate to true\.$#'
+			identifier: function.alreadyNarrowedType
+			count: 1
+			path: app/Services/Catalog/OutletPricing.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between int\|non\-empty\-string and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 2
+			path: app/Services/Catalog/OutletPricing.php
+
+		-
+			message: '#^Parameter \#1 \$width of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Catalog/ProductCodeService.php
+
+		-
+			message: '#^Parameter \#2 \$height of function imagecreatetruecolor expects int\<1, max\>, int given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Catalog/ProductCodeService.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagefilledrectangle expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 2
+			path: app/Services/Catalog/ProductCodeService.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagerectangle expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Catalog/ProductCodeService.php
+
+		-
+			message: '#^Parameter \#6 \$color of function imagestring expects int, int\<0, max\>\|false given\.$#'
+			identifier: argument.type
+			count: 3
+			path: app/Services/Catalog/ProductCodeService.php
+
+		-
+			message: '#^Offset ''content'' on array\{role\: string, content\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Chatbot/GuideChatbotService.php
+
+		-
+			message: '#^Offset ''role'' on array\{role\: string, content\: string\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Chatbot/GuideChatbotService.php
+
+		-
+			message: '#^Call to an undefined method object\:\:count\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Dashboard/DashboardOverviewData.php
+
+		-
+			message: '#^Call to an undefined method object\:\:sum\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Services/Dashboard/DashboardOverviewData.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Dashboard/DashboardTransactionsData.php
+
+		-
+			message: '#^Method App\\Services\\Dashboard\\DashboardTransactionsData\:\:buildMetrics\(\) has parameter \$breakdownQuery with generic class Illuminate\\Database\\Eloquent\\Builder but does not specify its types\: TModel$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Dashboard/DashboardTransactionsData.php
+
+		-
+			message: '#^Offset ''name'' on array\{identifier\: string, name\: string, platform\?\: string\|null, notes\?\: string\|null, app_version\?\: string\|null\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Devices/CashierLoginCodeService.php
+
+		-
+			message: '#^Property App\\Models\\Product\:\:\$hpp_calculated_at \(Illuminate\\Support\\Carbon\|null\) does not accept Carbon\\CarbonImmutable\.$#'
+			identifier: assign.propertyType
+			count: 2
+			path: app/Services/Inventory/HppService.php
+
+		-
+			message: '#^Method App\\Services\\Inventory\\StockLedgerService\:\:weightedAverageCost\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/Inventory/StockLedgerService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>stock" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Inventory/StockScope.php
+
+		-
+			message: '#^Method App\\Services\\Platform\\SubscriptionPlanAdministrationService\:\:createPlan\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Platform/SubscriptionPlanAdministrationService.php
+
+		-
+			message: '#^Method App\\Services\\Platform\\SubscriptionPlanAdministrationService\:\:ensureCanonical\(\) is unused\.$#'
+			identifier: method.unused
+			count: 1
+			path: app/Services/Platform/SubscriptionPlanAdministrationService.php
+
+		-
+			message: '#^Method App\\Services\\Platform\\SubscriptionPlanAdministrationService\:\:updatePlan\(\) has parameter \$features with no value type specified in iterable type array\.$#'
+			identifier: missingType.iterableValue
+			count: 1
+			path: app/Services/Platform/SubscriptionPlanAdministrationService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Outlet\:\:\$open_shift\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Pos/PosCatalogData.php
+
+		-
+			message: '#^Call to function in_array\(\) with arguments '''', array\{''unpaid'', ''belum lunas''\} and true will always evaluate to false\.$#'
+			identifier: function.impossibleType
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''customer_name'' does not exist on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''customer_name'' on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''pay_later'' on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''payment_method'' on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\} on left side of \?\? always exists and is not nullable\.$#'
+			identifier: nullCoalesce.offset
+			count: 2
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''payment_status'' on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''table_number'' does not exist on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Offset ''table_number'' on array\{outlet_id\: int, shift_id\?\: int\|null, customer_id\?\: int\|null, payment_method\: string, cash_received\?\: int\|null, promo_id\?\: int\|null, note\?\: string\|null, client_sale_id\: string, \.\.\.\} in empty\(\) does not exist\.$#'
+			identifier: empty.offset
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Result of && is always false\.$#'
+			identifier: booleanAnd.alwaysFalse
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between \*NEVER\* and '''' will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between null and null will always evaluate to false\.$#'
+			identifier: notIdentical.alwaysFalse
+			count: 1
+			path: app/Services/Pos/PosCheckoutService.php
+
+		-
+			message: '#^Method App\\Services\\Subscription\\LandingPricingService\:\:fallbackCards\(\) return type with generic class Illuminate\\Support\\Collection does not specify its types\: TKey, TValue$#'
+			identifier: missingType.generics
+			count: 1
+			path: app/Services/Subscription/LandingPricingService.php
+
+		-
+			message: '#^Right side of && is always true\.$#'
+			identifier: booleanAnd.rightAlwaysTrue
+			count: 3
+			path: app/Services/Subscription/LandingPricingService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>features" in empty\(\) is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Subscription/LandingPricingService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/Subscription/LandingPricingService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Relations\\Pivot\:\:\$outlet_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Sync/SyncContextResolver.php
+
+		-
+			message: '#^Instanceof between App\\Models\\Product and App\\Models\\Product will always evaluate to true\.$#'
+			identifier: instanceof.alwaysTrue
+			count: 1
+			path: app/Services/Sync/SyncPushService.php
+
+		-
+			message: '#^Strict comparison using \!\=\= between mixed and null will always evaluate to true\.$#'
+			identifier: notIdentical.alwaysTrue
+			count: 1
+			path: app/Services/Sync/SyncPushService.php
+
+		-
+			message: '#^Using nullsafe method call on non\-nullable type Illuminate\\Console\\Command\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: database/seeders/ProductHppSeeder.php

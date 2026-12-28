@@ -24,7 +24,6 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\View\View;
 
 class ProductsController extends Controller
 {
@@ -317,11 +316,11 @@ class ProductsController extends Controller
         $codeService = app(ProductCodeService::class);
         $png = $codeService->renderLabelPng($product, 240);
 
-        $filename = 'label-' . Str::slug($product->name ?: 'product') . '-' . Str::slug($product->barcode) . '.png';
+        $filename = 'label-'.Str::slug($product->name ?: 'product').'-'.Str::slug($product->barcode).'.png';
 
         return response($png, 200, [
             'Content-Type' => 'image/png',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
             'Content-Length' => strlen($png),
         ]);
     }

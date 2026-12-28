@@ -42,4 +42,3 @@ class UpdateBusinessTaxRequest extends FormRequest
         ];
     }
 }
-

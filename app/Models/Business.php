@@ -139,7 +139,7 @@ class Business extends Model
             return $this->receipt_logo;
         }
 
-        return asset('storage/' . $this->receipt_logo);
+        return asset('storage/'.$this->receipt_logo);
     }
 
     /**
@@ -186,7 +186,7 @@ class Business extends Model
 
         $svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"{$width}\" height=\"{$height}\" viewBox=\"0 0 {$width} {$height}\"><path fill=\"white\" d=\"M0 0h{$width}v{$height}H0z\"/><path fill=\"black\" d=\"{$path}\"/></svg>";
 
-        return 'data:image/svg+xml;utf8,' . rawurlencode($svg);
+        return 'data:image/svg+xml;utf8,'.rawurlencode($svg);
     }
 
     /**

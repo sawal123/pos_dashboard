@@ -35,14 +35,16 @@ class VariantManagementService
     public function createGroup(Business $business, array $data): VariantGroup
     {
         return DB::transaction(function () use ($business, $data): VariantGroup {
+            $isRequired = array_key_exists('is_required', $data) ? (bool) $data['is_required'] : false;
+
             $group = VariantGroup::create([
                 'business_id' => $business->id,
                 'name' => trim((string) $data['name']),
                 'selection_type' => in_array($data['selection_type'] ?? 'single', ['single', 'multiple'], true)
                     ? $data['selection_type']
                     : 'single',
-                'is_required' => (bool) ($data['is_required'] ?? true),
-                'min_selection' => (int) ($data['min_selection'] ?? 1),
+                'is_required' => $isRequired,
+                'min_selection' => (int) ($data['min_selection'] ?? ($isRequired ? 1 : 0)),
                 'max_selection' => isset($data['max_selection']) && $data['max_selection'] !== ''
                     ? (int) $data['max_selection']
                     : null,
@@ -85,13 +87,15 @@ class VariantManagementService
     public function updateGroup(VariantGroup $group, array $data): VariantGroup
     {
         return DB::transaction(function () use ($group, $data): VariantGroup {
+            $isRequired = array_key_exists('is_required', $data) ? (bool) $data['is_required'] : false;
+
             $group->update([
                 'name' => trim((string) $data['name']),
                 'selection_type' => in_array($data['selection_type'] ?? 'single', ['single', 'multiple'], true)
                     ? $data['selection_type']
                     : 'single',
-                'is_required' => (bool) ($data['is_required'] ?? true),
-                'min_selection' => (int) ($data['min_selection'] ?? 1),
+                'is_required' => $isRequired,
+                'min_selection' => (int) ($data['min_selection'] ?? ($isRequired ? 1 : 0)),
                 'max_selection' => isset($data['max_selection']) && $data['max_selection'] !== ''
                     ? (int) $data['max_selection']
                     : null,
@@ -132,6 +136,7 @@ class VariantManagementService
                         if ($option) {
                             $option->update($optionData);
                             $keptOptionIds[] = $option->id;
+
                             continue;
                         }
                     }
@@ -171,4 +176,3 @@ class VariantManagementService
         });
     }
 }
-

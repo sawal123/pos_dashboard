@@ -80,4 +80,3 @@ class VariantGroupController extends Controller
             ->with('status', 'Template varian "'.$name.'" berhasil dihapus.');
     }
 }
-

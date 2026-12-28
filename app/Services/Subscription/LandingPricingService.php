@@ -77,7 +77,7 @@ class LandingPricingService
     {
         $price = $plan?->prices->first();
         $priceFormatted = $price && $price->price_minor > 0
-            ? 'Rp ' . number_format($price->price_minor, 0, ',', '.')
+            ? 'Rp '.number_format($price->price_minor, 0, ',', '.')
             : 'Rp 0';
 
         $features = ! empty($plan?->features) && is_array($plan->features)
@@ -130,7 +130,7 @@ class LandingPricingService
         $cards = [];
 
         // Monthly Card
-        $monthlyAmount = $monthly ? 'Rp ' . number_format($monthly->price_minor, 0, ',', '.') : 'Segera hadir';
+        $monthlyAmount = $monthly ? 'Rp '.number_format($monthly->price_minor, 0, ',', '.') : 'Segera hadir';
         $cards[] = [
             'code' => $plan->code,
             'name' => "{$plan->name} Monthly",
@@ -148,7 +148,7 @@ class LandingPricingService
         ];
 
         // Yearly Card (Featured)
-        $yearlyAmount = $yearly ? 'Rp ' . number_format($yearly->price_minor, 0, ',', '.') : 'Segera hadir';
+        $yearlyAmount = $yearly ? 'Rp '.number_format($yearly->price_minor, 0, ',', '.') : 'Segera hadir';
         $yearlyFeatures = array_values(array_unique(array_merge([
             'Lebih hemat 2 bulan langganan',
             'Prioritas sinkronisasi Cloud',
@@ -182,7 +182,7 @@ class LandingPricingService
             ? $plan->features
             : [
                 'Semua fitur dasar POS',
-                'Dukungan fitur paket ' . $plan->name,
+                'Dukungan fitur paket '.$plan->name,
                 'Akses Cloud &amp; sinkronisasi',
                 'Dukungan multi-perangkat',
             ];
@@ -217,7 +217,7 @@ class LandingPricingService
                 'badge' => $isYearly ? 'Tahunan' : 'Bulanan',
                 'badge_style' => '',
                 'description' => $plan->description ?: 'Paket langganan untuk bisnis Anda.',
-                'price_formatted' => 'Rp ' . number_format($price->price_minor, 0, ',', '.'),
+                'price_formatted' => 'Rp '.number_format($price->price_minor, 0, ',', '.'),
                 'price_period' => $periodSuffix,
                 'features' => $features,
                 'is_featured' => $isYearly,

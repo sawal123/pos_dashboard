@@ -9,8 +9,10 @@ use App\Models\Business;
 use App\Models\Device;
 use App\Models\Outlet;
 use App\Models\Subscription;
+use App\Models\Unit;
 use App\Models\User;
 use App\Services\Authorization\BusinessAuthorizer;
+use App\Services\Payment\PaymentMethodService;
 use App\Services\Sync\SyncAuthorizationPolicy;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\JsonResponse;
@@ -127,7 +129,7 @@ class MobileContextController extends Controller
                 'table_settings' => [
                     'enabled' => (bool) $business->table_management_enabled,
                 ],
-                'payment_methods' => app(\App\Services\Payment\PaymentMethodService::class)->forMobileContext(
+                'payment_methods' => app(PaymentMethodService::class)->forMobileContext(
                     $business,
                     ($role === Business::ROLE_CASHIER && $assignedOutletId !== null) ? (int) $assignedOutletId : null
                 ),
@@ -172,7 +174,7 @@ class MobileContextController extends Controller
                 'cloud_access' => $cloudAccess,
                 'outlets' => $outlets,
                 'device_context' => $deviceContext,
-                'units' => \App\Models\Unit::forBusiness($business)->pluck('name')->values()->all(),
+                'units' => Unit::forBusiness($business)->pluck('name')->values()->all(),
             ];
         })->values()->all();
 

@@ -83,4 +83,3 @@ class MobileBusinessReceiptController extends Controller
         ]);
     }
 }
-

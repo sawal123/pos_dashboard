@@ -19,10 +19,12 @@ use App\Models\VariantGroup;
 use App\Models\VariantOption;
 use App\Services\Catalog\OutletPricing;
 use App\Services\Inventory\StockLedgerService;
+use App\Services\Payment\PaymentMethodService;
 use App\Services\Promo\PromoEvaluator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class PosCheckoutService
@@ -396,7 +398,7 @@ class PosCheckoutService
 
             $payLater = ! empty($payload['pay_later']) || in_array(($payload['payment_status'] ?? ''), ['unpaid', 'belum lunas'], true) || in_array(($payload['payment_method'] ?? ''), ['later', 'tempo', 'unpaid'], true);
             $paymentMethod = trim((string) ($payload['payment_method'] ?? 'cash'));
-            $paymentMethodService = app(\App\Services\Payment\PaymentMethodService::class);
+            $paymentMethodService = app(PaymentMethodService::class);
             $legacyMethods = ['cash', 'qris', 'transfer', 'debit', 'later', 'tempo', 'unpaid'];
             $resolvedMethod = $paymentMethodService->resolveMethod($business, $paymentMethod);
 
@@ -629,7 +631,7 @@ class PosCheckoutService
         }
 
         $now = Carbon::now();
-        $batchId = (string) \Illuminate\Support\Str::uuid();
+        $batchId = (string) Str::uuid();
 
         return DB::transaction(function () use (
             $business,

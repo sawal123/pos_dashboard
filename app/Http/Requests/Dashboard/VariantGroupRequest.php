@@ -22,6 +22,13 @@ class VariantGroupRequest extends FormRequest
         return app(BusinessAuthorizer::class)->allows($user, $business, BusinessPermission::PRODUCTS_MANAGE);
     }
 
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'is_required' => $this->boolean('is_required'),
+        ]);
+    }
+
     /**
      * @return array<string, array<int, mixed>>
      */

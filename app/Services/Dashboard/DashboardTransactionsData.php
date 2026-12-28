@@ -123,17 +123,17 @@ class DashboardTransactionsData
             if (in_array($status, ['batal', 'cancelled', 'canceled', 'dibatalkan'], true)) {
                 $query->where(function ($q) {
                     $q->whereIn('status', ['cancelled', 'canceled', 'batal', 'Dibatalkan'])
-                      ->orWhereIn('order_status', ['Batal', 'batal', 'Dibatalkan']);
+                        ->orWhereIn('order_status', ['Batal', 'batal', 'Dibatalkan']);
                 });
             } elseif (in_array($status, ['proses', 'processing', 'diproses', 'masuk'], true)) {
                 $query->where(function ($q) {
                     $q->whereIn('status', ['processing', 'proses', 'Proses'])
-                      ->orWhereIn('order_status', ['Proses', 'Diproses', 'Masuk', 'proses']);
+                        ->orWhereIn('order_status', ['Proses', 'Diproses', 'Masuk', 'proses']);
                 });
             } elseif (in_array($status, ['siap', 'completed', 'ready', 'selesai'], true)) {
                 $query->where(function ($q) {
                     $q->whereIn('status', ['completed', 'siap', 'ready', 'selesai', 'Siap'])
-                      ->orWhereIn('order_status', ['Siap', 'Siap Diambil', 'Selesai', 'siap', 'completed']);
+                        ->orWhereIn('order_status', ['Siap', 'Siap Diambil', 'Selesai', 'siap', 'completed']);
                 });
             } else {
                 $query->where(function ($q) use ($status) {

@@ -19,6 +19,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -543,16 +544,16 @@ class PosController extends Controller
     {
         $query = Sale::query()
             ->where('business_id', $businessId)
-            ->whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(COALESCE(status, ""))'), ['cancelled', 'canceled', 'batal', 'dibatalkan'])
+            ->whereNotIn(DB::raw('LOWER(COALESCE(status, ""))'), ['cancelled', 'canceled', 'batal', 'dibatalkan'])
             ->where(function ($q) {
                 $q->whereNull('order_status')
-                    ->orWhereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(order_status)'), ['batal', 'cancelled', 'canceled', 'dibatalkan']);
+                    ->orWhereNotIn(DB::raw('LOWER(order_status)'), ['batal', 'cancelled', 'canceled', 'dibatalkan']);
             })
-            ->whereNotIn(\Illuminate\Support\Facades\DB::raw('LOWER(COALESCE(payment_status, ""))'), ['refund', 'refunded'])
+            ->whereNotIn(DB::raw('LOWER(COALESCE(payment_status, ""))'), ['refund', 'refunded'])
             ->where(function ($q) {
-                $q->whereIn(\Illuminate\Support\Facades\DB::raw('LOWER(COALESCE(order_status, ""))'), ['proses', 'diproses', 'masuk', 'processing'])
-                    ->orWhereIn(\Illuminate\Support\Facades\DB::raw('LOWER(COALESCE(status, ""))'), ['processing', 'proses'])
-                    ->orWhereIn(\Illuminate\Support\Facades\DB::raw('LOWER(COALESCE(payment_status, ""))'), ['unpaid', 'belum lunas']);
+                $q->whereIn(DB::raw('LOWER(COALESCE(order_status, ""))'), ['proses', 'diproses', 'masuk', 'processing'])
+                    ->orWhereIn(DB::raw('LOWER(COALESCE(status, ""))'), ['processing', 'proses'])
+                    ->orWhereIn(DB::raw('LOWER(COALESCE(payment_status, ""))'), ['unpaid', 'belum lunas']);
             });
 
         if ($outletId !== null) {

@@ -13,6 +13,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 class ProductSellableTest extends TestCase
@@ -356,7 +357,7 @@ class ProductSellableTest extends TestCase
 
     /**
      * @param  array{business: Business, outlet: Outlet, token: string}  $env
-     * @return TestResponse<\Symfony\Component\HttpFoundation\Response>
+     * @return TestResponse<Response>
      */
     private function pushSale(array $env, Product $product): TestResponse
     {
