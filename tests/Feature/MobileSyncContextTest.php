@@ -372,8 +372,9 @@ class MobileSyncContextTest extends TestCase
         $business = Business::factory()->create();
         $user->businesses()->attach($business, ['role' => 'owner']);
         Subscription::factory()->cloud()->create(['business_id' => $business->id]);
-        $outlet1 = Outlet::factory()->create(['business_id' => $business->id]);
-        $outlet2 = Outlet::factory()->create(['business_id' => $business->id]);
+        $outlet1 = Outlet::factory()->create(['business_id' => $business->id, 'is_primary' => true]);
+        $outlet2 = Outlet::factory()->create(['business_id' => $business->id, 'is_primary' => false]);
+        Subscription::factory()->cloud()->create(['business_id' => $business->id, 'outlet_id' => $outlet2->id]);
 
         // Register device on outlet1
         Device::create([

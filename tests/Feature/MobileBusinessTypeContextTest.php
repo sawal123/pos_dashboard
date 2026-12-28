@@ -69,7 +69,7 @@ class MobileBusinessTypeContextTest extends TestCase
         $keys = array_keys($businesses[0]);
         sort($keys);
         $this->assertSame(
-            ['business_type', 'cashier_pin', 'catalog_capabilities', 'cloud_access', 'device_context', 'id', 'name', 'outlets', 'role', 'shift_settings', 'subscription', 'sync_capabilities', 'tax_settings'],
+            ['business_type', 'cashier_pin', 'catalog_capabilities', 'cloud_access', 'device_context', 'dining_tables', 'id', 'name', 'outlets', 'payment_methods', 'receipt_settings', 'role', 'shift_settings', 'subscription', 'sync_capabilities', 'table_settings', 'tax_settings', 'units'],
             $keys,
         );
         $this->assertNull($businesses[0]['device_context']);
