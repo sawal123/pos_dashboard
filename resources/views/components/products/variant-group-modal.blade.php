@@ -79,6 +79,7 @@
                 {{-- Pengaturan Wajib & Batasan Opsi --}}
                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-2xl bg-slate-50/80 dark:bg-slate-800/40 border border-slate-200/80 dark:border-slate-700/80">
                     <label class="flex items-center gap-2 cursor-pointer sm:col-span-1">
+                        <input type="hidden" name="is_required" value="0">
                         <input
                             type="checkbox"
                             id="variantGroupIsRequired"
