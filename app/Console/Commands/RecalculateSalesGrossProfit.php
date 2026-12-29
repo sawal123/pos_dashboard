@@ -67,7 +67,7 @@ class RecalculateSalesGrossProfit extends Command
 
         $query = Sale::query()->with(['items.product']);
 
-        if (! $all && $businessId !== null && $businessId !== '') {
+        if (! $all) {
             $query->where('business_id', (int) $businessId);
         }
 
