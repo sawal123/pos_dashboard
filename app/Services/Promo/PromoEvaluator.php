@@ -92,7 +92,7 @@ final class PromoEvaluator
         $discount = $this->discountFor($promo, $subtotal, $matching);
 
         $cap = $promo->max_discount;
-        if ($cap !== null) {
+        if ($cap !== null && (int) $cap > 0) {
             $discount = min($discount, (int) $cap);
         }
 

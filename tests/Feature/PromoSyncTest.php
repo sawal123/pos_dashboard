@@ -250,6 +250,54 @@ class PromoSyncTest extends TestCase
         ];
     }
 
+    public function test_08_max_discount_zero_does_not_force_discount_mismatch(): void
+    {
+        $env = $this->setupSyncEnvironment();
+        $promo = $this->createPromo($env['business'], [
+            'discount_type' => 'percent',
+            'discount_value' => 1000, // 10%
+            'max_discount' => 0,
+        ]);
+        $product = $this->createProduct($env['business']);
+
+        $response = $this->pushSale($env, $product, [
+            'promo_sync_id' => $promo->sync_id,
+            'discount_amount' => 1000,
+            'total_amount' => 9000,
+        ]);
+
+        $response->assertStatus(200);
+    }
+
+    public function test_09_offline_sale_accepted_when_promo_was_edited_after_sold_at(): void
+    {
+        $env = $this->setupSyncEnvironment();
+        $createdAt = now()->subHours(2);
+        $soldAt = now()->subHour();
+        $editedAt = now()->subMinutes(10);
+
+        $promo = $this->createPromo($env['business'], [
+            'discount_type' => 'percent',
+            'discount_value' => 2000, // edited from 10% to 20% after the offline sale
+        ]);
+        $promo->forceFill([
+            'created_at' => $createdAt,
+            'updated_at' => $editedAt,
+        ])->saveQuietly();
+
+        $product = $this->createProduct($env['business']);
+
+        // Sale happened offline when promo was still 10% (1000 discount)
+        $response = $this->pushSale($env, $product, [
+            'promo_sync_id' => $promo->sync_id,
+            'discount_amount' => 1000,
+            'total_amount' => 9000,
+            'sold_at' => $soldAt->toDateTimeString(),
+        ]);
+
+        $response->assertStatus(200);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */

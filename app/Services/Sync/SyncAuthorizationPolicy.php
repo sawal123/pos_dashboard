@@ -222,6 +222,9 @@ final class SyncAuthorizationPolicy
             }
         }
 
+        $batchPromoCounts = [];
+        $batchCustomerPromoCounts = [];
+
         foreach ($sales as $sale) {
             $subtotal = (int) ($sale['subtotal'] ?? 0);
             $discount = (int) ($sale['discount_amount'] ?? 0);
@@ -248,18 +251,65 @@ final class SyncAuthorizationPolicy
                 continue;
             }
 
+            $saleSyncId = (string) ($sale['sync_id'] ?? '');
+            $existingSale = $saleSyncId !== ''
+                ? Sale::where('business_id', $business->id)->where('sync_id', $saleSyncId)->first()
+                : null;
+
             $lines = [];
+            $incomingItemsForSale = $itemsBySale[$saleSyncId] ?? [];
 
-            foreach ($itemsBySale[(string) ($sale['sync_id'] ?? '')] ?? [] as $item) {
-                $mapped = $productMap[(string) ($item['product_sync_id'] ?? '')] ?? null;
+            if ($incomingItemsForSale !== []) {
+                foreach ($incomingItemsForSale as $item) {
+                    $mapped = $productMap[(string) ($item['product_sync_id'] ?? '')] ?? null;
 
-                $lines[] = [
-                    'product_id' => $mapped['id'] ?? 0,
-                    'category_id' => $mapped['category_id'] ?? null,
-                    'unit_price' => (int) ($item['unit_price'] ?? 0),
-                    'quantity' => (float) ($item['quantity'] ?? 0),
-                    'line_total' => (int) ($item['line_total'] ?? 0),
-                ];
+                    if ($mapped === null && ! empty($item['product_sku'])) {
+                        $fallbackProduct = Product::where('business_id', $business->id)
+                            ->where('sku', (string) $item['product_sku'])
+                            ->first(['id', 'category_id']);
+                        if ($fallbackProduct instanceof Product) {
+                            $mapped = [
+                                'id' => (int) $fallbackProduct->id,
+                                'category_id' => $fallbackProduct->category_id !== null ? (int) $fallbackProduct->category_id : null,
+                            ];
+                        }
+                    }
+
+                    if ($mapped === null && ! empty($item['product_name'])) {
+                        $fallbackProduct = Product::where('business_id', $business->id)
+                            ->where('name', (string) $item['product_name'])
+                            ->first(['id', 'category_id']);
+                        if ($fallbackProduct instanceof Product) {
+                            $mapped = [
+                                'id' => (int) $fallbackProduct->id,
+                                'category_id' => $fallbackProduct->category_id !== null ? (int) $fallbackProduct->category_id : null,
+                            ];
+                        }
+                    }
+
+                    $lines[] = [
+                        'product_id' => $mapped['id'] ?? 0,
+                        'category_id' => $mapped['category_id'] ?? null,
+                        'unit_price' => (int) ($item['unit_price'] ?? 0),
+                        'quantity' => (float) ($item['quantity'] ?? 0),
+                        'line_total' => (int) ($item['line_total'] ?? 0),
+                    ];
+                }
+            } elseif ($existingSale instanceof Sale) {
+                $persistedItems = SaleItem::where('business_id', $business->id)
+                    ->where('sale_id', $existingSale->id)
+                    ->with('product:id,category_id')
+                    ->get();
+
+                foreach ($persistedItems as $persistedItem) {
+                    $lines[] = [
+                        'product_id' => (int) $persistedItem->product_id,
+                        'category_id' => $persistedItem->product?->category_id,
+                        'unit_price' => (int) $persistedItem->unit_price,
+                        'quantity' => (float) $persistedItem->quantity,
+                        'line_total' => (int) $persistedItem->line_total,
+                    ];
+                }
             }
 
             $customerId = null;
@@ -277,39 +327,61 @@ final class SyncAuthorizationPolicy
             }
             $result = app(PromoEvaluator::class)->evaluate($evalPromo, $subtotal, $lines, $at, $customerId);
 
+            $promoEditedAfterSale = $promo->updated_at !== null
+                && $promo->created_at !== null
+                && $promo->updated_at->gt($promo->created_at)
+                && $promo->updated_at->gt($at);
+
             if (! $result['eligible']) {
-                $violations[] = $this->violation('sales', 'upsert', $result['reason'] ?? 'promo_not_eligible');
+                if (! ($promoEditedAfterSale && $discount >= 0 && $discount <= $subtotal)) {
+                    $violations[] = $this->violation('sales', 'upsert', $result['reason'] ?? 'promo_not_eligible');
 
-                continue;
-            }
-
-            if ((int) $result['discount'] !== $discount) {
-                $violations[] = $this->violation('sales', 'upsert', 'promo_discount_mismatch');
-            }
-
-            $limit = $promo->usage_limit_total;
-
-            if ($limit !== null) {
-                $used = SalePromotion::where('business_id', $business->id)
-                    ->where('promo_id', $promo->id)
-                    ->count();
-
-                if ($used + 1 > (int) $limit) {
-                    $violations[] = $this->violation('sales', 'upsert', 'promo_usage_limit_exceeded');
+                    continue;
+                }
+            } elseif ((int) $result['discount'] !== $discount) {
+                if (! ($promoEditedAfterSale && $discount >= 0 && $discount <= $subtotal)) {
+                    $violations[] = $this->violation('sales', 'upsert', 'promo_discount_mismatch');
                 }
             }
 
-            $limitPerCust = $promo->usage_limit_per_customer;
+            $alreadyRedeemed = $existingSale instanceof Sale
+                && SalePromotion::where('business_id', $business->id)
+                    ->where('sale_id', $existingSale->id)
+                    ->where('promo_id', $promo->id)
+                    ->exists();
 
-            if ($limitPerCust !== null && $customerId !== null) {
-                $usedCust = SalePromotion::where('sale_promotions.business_id', $business->id)
-                    ->where('sale_promotions.promo_id', $promo->id)
-                    ->join('sales', 'sales.id', '=', 'sale_promotions.sale_id')
-                    ->where('sales.customer_id', $customerId)
-                    ->count();
+            if (! $alreadyRedeemed) {
+                $limit = $promo->usage_limit_total;
 
-                if ($usedCust + 1 > (int) $limitPerCust) {
-                    $violations[] = $this->violation('sales', 'upsert', 'promo_usage_limit_exceeded');
+                if ($limit !== null) {
+                    $used = SalePromotion::where('business_id', $business->id)
+                        ->where('promo_id', $promo->id)
+                        ->count();
+                    $inBatch = $batchPromoCounts[$promo->id] ?? 0;
+
+                    if ($used + $inBatch + 1 > (int) $limit) {
+                        $violations[] = $this->violation('sales', 'upsert', 'promo_usage_limit_exceeded');
+                    }
+                }
+
+                $limitPerCust = $promo->usage_limit_per_customer;
+
+                if ($limitPerCust !== null && $customerId !== null) {
+                    $usedCust = SalePromotion::where('sale_promotions.business_id', $business->id)
+                        ->where('sale_promotions.promo_id', $promo->id)
+                        ->join('sales', 'sales.id', '=', 'sale_promotions.sale_id')
+                        ->where('sales.customer_id', $customerId)
+                        ->count();
+                    $inBatchCust = $batchCustomerPromoCounts[$promo->id][$customerId] ?? 0;
+
+                    if ($usedCust + $inBatchCust + 1 > (int) $limitPerCust) {
+                        $violations[] = $this->violation('sales', 'upsert', 'promo_usage_limit_exceeded');
+                    }
+                }
+
+                $batchPromoCounts[$promo->id] = ($batchPromoCounts[$promo->id] ?? 0) + 1;
+                if ($customerId !== null) {
+                    $batchCustomerPromoCounts[$promo->id][$customerId] = ($batchCustomerPromoCounts[$promo->id][$customerId] ?? 0) + 1;
                 }
             }
         }
@@ -635,6 +707,18 @@ final class SyncAuthorizationPolicy
             $productId = Product::where('business_id', $business->id)
                 ->where('sync_id', $productSyncId)
                 ->value('id');
+
+            if (! $productId && ! empty($item['product_sku'])) {
+                $productId = Product::where('business_id', $business->id)
+                    ->where('sku', (string) $item['product_sku'])
+                    ->value('id');
+            }
+
+            if (! $productId && ! empty($item['product_name'])) {
+                $productId = Product::where('business_id', $business->id)
+                    ->where('name', (string) $item['product_name'])
+                    ->value('id');
+            }
 
             if (! $productId) {
                 $violations[] = $this->violation('stock_movements', 'upsert', 'invalid_product_relation');
