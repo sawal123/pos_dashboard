@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Business;
+use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\Authorization\BusinessAuthorizer;
@@ -104,10 +105,16 @@ class MobileSubscriptionPaymentsController extends Controller
      */
     private function present(SubscriptionPayment $payment): array
     {
-        $subscription = $payment->business->subscription;
+        $subscription = $payment->outlet_id !== null
+            ? Subscription::query()
+                ->where('business_id', $payment->business_id)
+                ->where('scope_key', Subscription::scopeKeyFor($payment->outlet_id))
+                ->first()
+            : $payment->business->subscription;
 
         return [
             'id' => $payment->id,
+            'outlet_id' => $payment->outlet_id,
             'plan' => $payment->plan,
             'billing_period' => $payment->billing_period,
             'currency' => $payment->currency,

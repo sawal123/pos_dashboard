@@ -7,7 +7,6 @@ use App\Models\Business;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\Dashboard\DashboardSubscriptionData;
-use App\Services\Subscription\Midtrans\MidtransGateway;
 use App\Services\Subscription\MidtransWebhookService;
 use App\Services\Subscription\MobileSubscriptionPlanCatalog;
 use App\Services\Subscription\PremiumPolicy;
@@ -36,7 +35,6 @@ class SubscriptionsController extends Controller
         private readonly MobileSubscriptionPlanCatalog $catalog,
         private readonly SubscriptionCheckoutService $checkout,
         private readonly PremiumPolicy $policy,
-        private readonly MidtransGateway $midtrans,
         private readonly MidtransWebhookService $webhookService,
     ) {}
 
@@ -197,13 +195,9 @@ class SubscriptionsController extends Controller
         try {
             app(SubscriptionPaymentCancellationService::class)->cancel($payment);
         } catch (Throwable) {
-            if ($payment->provider === SubscriptionPayment::PROVIDER_MIDTRANS) {
-                $this->midtrans->cancelTransaction($payment->provider_order_id);
-            }
-
-            $payment->forceFill([
-                'status' => SubscriptionPayment::STATUS_CANCELLED,
-            ])->save();
+            return back()->withErrors([
+                'cancel' => 'Pembatalan ke penyedia pembayaran gagal diproses. Silakan coba lagi.',
+            ]);
         }
 
         return back()->with('status', 'Transaksi pembayaran berhasil dibatalkan.');

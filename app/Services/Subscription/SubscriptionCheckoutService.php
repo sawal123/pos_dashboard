@@ -90,14 +90,38 @@ final class SubscriptionCheckoutService
             }
         }
 
-        return DB::transaction(function () use ($business, $user, $plan, $period, $idempotencyKey, $price, $outletId): SubscriptionPayment {
-            $existing = $this->existingPendingPayment($business, $user, $plan, $period, $price['currency'], $price['price_minor'], $idempotencyKey, $outletId);
+        $payment = DB::transaction(function () use ($business, $user, $plan, $period, $idempotencyKey, $price, $outletId): SubscriptionPayment {
+            if ($idempotencyKey !== null) {
+                /** @var SubscriptionPayment|null $keyMatch */
+                $keyMatch = SubscriptionPayment::query()
+                    ->where('business_id', $business->id)
+                    ->where('user_id', $user->id)
+                    ->where('idempotency_key', $idempotencyKey)
+                    ->lockForUpdate()
+                    ->first();
 
-            if ($existing !== null && $existing->snap_token !== null && $existing->redirect_url !== null) {
+                if ($keyMatch !== null) {
+                    if ($keyMatch->status === SubscriptionPayment::STATUS_PAID
+                        || ($keyMatch->status === SubscriptionPayment::STATUS_PENDING && $keyMatch->snap_token !== null && $keyMatch->redirect_url !== null)) {
+                        return $keyMatch;
+                    }
+
+                    if ($keyMatch->status === SubscriptionPayment::STATUS_PENDING) {
+                        return $keyMatch;
+                    }
+
+                    // Terminal payment (cancelled/expired/failed): release key so retry creates a clean checkout.
+                    $keyMatch->forceFill(['idempotency_key' => null])->save();
+                }
+            }
+
+            $existing = $this->existingPendingPayment($business, $plan, $period, $price['currency'], $price['price_minor'], $idempotencyKey, $outletId);
+
+            if ($existing !== null) {
                 return $existing;
             }
 
-            $payment = $existing ?? SubscriptionPayment::query()->create([
+            return SubscriptionPayment::query()->create([
                 'business_id' => $business->id,
                 'outlet_id' => $outletId,
                 'user_id' => $user->id,
@@ -111,21 +135,24 @@ final class SubscriptionCheckoutService
                 'status' => SubscriptionPayment::STATUS_PENDING,
                 'expires_at' => now()->addMinutes(30),
             ]);
-
-            $snap = $this->midtrans->createSnapTransaction($payment, $business, $user);
-
-            $payment->forceFill([
-                'snap_token' => $snap->token,
-                'redirect_url' => $snap->redirectUrl,
-            ])->save();
-
-            return $payment;
         });
+
+        if ($payment->status !== SubscriptionPayment::STATUS_PENDING || ($payment->snap_token !== null && $payment->redirect_url !== null)) {
+            return $payment;
+        }
+
+        $snap = $this->midtrans->createSnapTransaction($payment, $business, $user);
+
+        $payment->forceFill([
+            'snap_token' => $snap->token,
+            'redirect_url' => $snap->redirectUrl,
+        ])->save();
+
+        return $payment;
     }
 
     private function existingPendingPayment(
         Business $business,
-        User $user,
         string $plan,
         string $period,
         string $currency,
@@ -135,7 +162,6 @@ final class SubscriptionCheckoutService
     ): ?SubscriptionPayment {
         $query = SubscriptionPayment::query()
             ->where('business_id', $business->id)
-            ->where('user_id', $user->id)
             ->where('plan', $plan)
             ->where('billing_period', $period)
             ->where('currency', $currency)
@@ -153,7 +179,7 @@ final class SubscriptionCheckoutService
             $query->where('idempotency_key', $idempotencyKey);
         } else {
             $query->whereNull('idempotency_key')
-                ->where('created_at', '>=', now()->subMinutes(15));
+                ->where('created_at', '>=', now()->subMinutes(30));
         }
 
         /** @var SubscriptionPayment|null $payment */

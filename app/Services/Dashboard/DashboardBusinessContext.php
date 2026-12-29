@@ -114,6 +114,7 @@ class DashboardBusinessContext
         session([self::SESSION_KEY => $targetBusiness->id]);
         session()->forget([
             'dashboard.active_outlet_id',
+            'dashboard.outlet_user_selected',
             'pos.active_outlet_id',
             'pos.outlet_confirmed',
         ]);

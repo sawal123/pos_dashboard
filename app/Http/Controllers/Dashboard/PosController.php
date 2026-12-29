@@ -51,11 +51,13 @@ class PosController extends Controller
             ]);
         } elseif ($request->has('outlet_id')) {
             $reqOutletId = (int) $request->query('outlet_id');
-            session([
-                'pos.active_outlet_id' => $reqOutletId,
-                'dashboard.active_outlet_id' => $reqOutletId,
-                'pos.outlet_confirmed' => true,
-            ]);
+            if ($business->outlets()->where('id', $reqOutletId)->where('status', 'active')->exists()) {
+                session([
+                    'pos.active_outlet_id' => $reqOutletId,
+                    'dashboard.active_outlet_id' => $reqOutletId,
+                    'pos.outlet_confirmed' => true,
+                ]);
+            }
         }
 
         $selectedOutletId = session('pos.active_outlet_id');
@@ -144,6 +146,8 @@ class PosController extends Controller
             ->where('id', (int) $validated['outlet_id'])
             ->firstOrFail();
 
+        $this->assertCashierOutletAccess($request, (int) $outlet->id);
+
         $shift = $this->shiftService->openShift(
             business: $business,
             outlet: $outlet,
@@ -191,6 +195,8 @@ class PosController extends Controller
             ->where('id', (int) $validated['shift_id'])
             ->firstOrFail();
 
+        $this->assertCashierOutletAccess($request, (int) $shift->outlet_id);
+
         $closed = $this->shiftService->closeShift(
             business: $business,
             shift: $shift,
@@ -226,6 +232,8 @@ class PosController extends Controller
             ->where('business_id', $business->id)
             ->where('id', $shiftId)
             ->firstOrFail();
+
+        $this->assertCashierOutletAccess($request, (int) $shift->outlet_id);
 
         $summary = $this->shiftService->shiftSummary($business, $shift);
 
@@ -342,6 +350,18 @@ class PosController extends Controller
             'items.*.variant_option_ids.*' => ['integer'],
             'items.*.variants' => ['nullable', 'array'],
         ]);
+
+        $this->assertCashierOutletAccess($request, (int) $validated['outlet_id']);
+
+        if (! empty($validated['shift_id'])) {
+            $shiftOutletId = Shift::query()
+                ->where('business_id', $business->id)
+                ->where('id', (int) $validated['shift_id'])
+                ->value('outlet_id');
+            if ($shiftOutletId !== null && (int) $shiftOutletId !== (int) $validated['outlet_id']) {
+                abort(422, 'Shift tidak sesuai dengan cabang yang dipilih.');
+            }
+        }
 
         $sale = $this->checkoutService->checkout(
             business: $business,
@@ -485,6 +505,8 @@ class PosController extends Controller
             ->where('id', $saleId)
             ->firstOrFail();
 
+        $this->assertCashierOutletAccess($request, (int) $sale->outlet_id);
+
         $validated = $request->validate([
             'action' => ['required', 'string', Rule::in(['mark_ready', 'mark_paid'])],
             'payment_method' => ['nullable', 'string', 'max:50'],
@@ -576,9 +598,21 @@ class PosController extends Controller
             ->with(['items', 'promotions.promo', 'customer', 'shift', 'outlet'])
             ->firstOrFail();
 
+        $this->assertCashierOutletAccess($request, (int) $sale->outlet_id);
+
         return view('pos.receipt', [
             'business' => $business,
             'sale' => $sale,
         ]);
+    }
+
+    private function assertCashierOutletAccess(Request $request, int $targetOutletId): void
+    {
+        $role = $request->attributes->get('dashboard_business_role');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
+
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null && (int) $cashierOutletId !== $targetOutletId) {
+            abort(403, 'Kasir tidak memiliki akses ke cabang toko ini.');
+        }
     }
 }

@@ -47,10 +47,13 @@ class DashboardController extends Controller
 
         // Branch / Outlet scoping for dashboard & sales chart
         $activeOutlet = $request->attributes->get('dashboard_active_outlet');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
         $rawOutlet = $request->query('outlet_id');
         $selectedOutletId = null;
 
-        if ($rawOutlet !== null) {
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null) {
+            $selectedOutletId = (int) $cashierOutletId;
+        } elseif ($rawOutlet !== null) {
             if ($rawOutlet === 'all' || $rawOutlet === '0' || $rawOutlet === '') {
                 $selectedOutletId = null;
                 session(['dashboard.active_outlet_id' => 'all', 'dashboard.outlet_user_selected' => true]);
@@ -100,11 +103,22 @@ class DashboardController extends Controller
         /** @var Business|null $currentBusiness */
         $currentBusiness = $request->attributes->get('dashboard_business');
         $hasCloudAccess = (bool) $request->attributes->get('dashboard_cloud_access', false);
+        if (! $hasCloudAccess) {
+            return response()->json([
+                'success' => false,
+                'html' => '',
+                'count' => 0,
+            ], 403);
+        }
+
         $role = $request->attributes->get('dashboard_business_role');
         $activeOutlet = $request->attributes->get('dashboard_active_outlet');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
 
         $selectedOutletId = null;
-        if (session()->get('dashboard.outlet_user_selected') === true && session('dashboard.active_outlet_id') !== 'all') {
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null) {
+            $selectedOutletId = (int) $cashierOutletId;
+        } elseif (session()->get('dashboard.outlet_user_selected') === true && session('dashboard.active_outlet_id') !== 'all') {
             $selectedOutletId = (int) session('dashboard.active_outlet_id');
         } elseif ($role === Business::ROLE_CASHIER && $activeOutlet) {
             $selectedOutletId = (int) $activeOutlet->id;

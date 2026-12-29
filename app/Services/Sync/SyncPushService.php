@@ -278,6 +278,8 @@ class SyncPushService
 
             // Process nested options if provided
             if (isset($item['options']) && is_array($item['options'])) {
+                $optionsChanged = false;
+
                 foreach ($item['options'] as $idx => $opt) {
                     $optSyncId = (string) $opt['sync_id'];
                     $optRecord = VariantOption::where('variant_group_id', $group->id)
@@ -299,11 +301,20 @@ class SyncPushService
                     if ($optRecord instanceof VariantOption) {
                         $optRecord->fill($optAttributes);
                         $optRecord->save();
+                        if ($optRecord->wasChanged()) {
+                            $optionsChanged = true;
+                        }
                     } else {
                         $newOpt = new VariantOption($optAttributes);
                         $newOpt->sync_id = $optSyncId;
                         $newOpt->save();
+                        $optionsChanged = true;
                     }
+                }
+
+                if ($optionsChanged && ! $group->wasRecentlyCreated && ! $group->wasChanged()) {
+                    $group->sync_sequence = SyncSequence::next($business->id);
+                    $group->saveQuietly();
                 }
             }
         }
@@ -405,14 +416,23 @@ class SyncPushService
             if ($record instanceof Product) {
                 $incomingPrice = (int) $item['price'];
                 $incomingPromo = array_key_exists('promo_price', $semantic) ? $semantic['promo_price'] : $record->promo_price;
+                $hasBranchPriceOverride = ! $isPrimaryOutlet && ($incomingPrice !== (int) $record->price || $incomingPromo !== $record->promo_price);
 
                 // MULTI-OUTLET: a non-primary branch editing a product price from
                 // POS mobile writes a branch override on `outlet_product` so the
                 // master catalog price of other outlets is never overwritten.
-                if (! $isPrimaryOutlet && ($incomingPrice !== (int) $record->price || $incomingPromo !== $record->promo_price)) {
+                if ($hasBranchPriceOverride) {
                     $attributes['price'] = (int) $record->price;
                     $attributes['promo_price'] = $record->promo_price;
+                }
 
+                $masterAttributesChanged = ! $this->attributesMatch($record, $attributes);
+
+                if ($hasBranchPriceOverride || $masterAttributesChanged) {
+                    $this->validateConcurrency('products', $record, $syncId, $baseVersion);
+                }
+
+                if ($hasBranchPriceOverride) {
                     app(OutletPricing::class)->syncProductOverrides($record, [
                         $outletId => [
                             'price' => $incomingPrice === (int) $record->price ? null : $incomingPrice,
@@ -422,9 +442,7 @@ class SyncPushService
                     ]);
                 }
 
-                if (! $this->attributesMatch($record, $attributes)) {
-                    $this->validateConcurrency('products', $record, $syncId, $baseVersion);
-
+                if ($masterAttributesChanged) {
                     $record->fill($attributes);
                     $record->save();
                 }
@@ -1154,6 +1172,15 @@ class SyncPushService
                 'occurred_at' => $this->parseSyncTimestamp($item['occurred_at']),
                 'shift_id' => $shiftId,
             ];
+
+            if (! empty($attributes['sale_sync_id'])) {
+                $linkedSaleOutletId = Sale::where('business_id', $business->id)
+                    ->where('sync_id', $attributes['sale_sync_id'])
+                    ->value('outlet_id');
+                if ($linkedSaleOutletId !== null && (int) $linkedSaleOutletId !== $outletId) {
+                    throw new SyncConflictException('cash_ledger', $syncId, $record instanceof CashLedger ? (int) $record->sync_version : 0);
+                }
+            }
 
             if ($record instanceof CashLedger) {
                 if ($this->attributesMatch($record, $attributes)) {
