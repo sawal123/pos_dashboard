@@ -89,13 +89,13 @@ class SyncPushService
                 $this->processVariantGroups($business, $changes['variant_groups'] ?? []);
                 $this->processProducts($business, $outletId, $changes['products'] ?? []);
                 $this->processCustomers($business, $changes['customers'] ?? []);
+                $this->processPromos($business, $changes['promos'] ?? []);
                 $this->processShifts($business, $outletId, $changes['shifts'] ?? []);
                 $this->processSales($business, $outletId, $changes['sales'] ?? []);
                 $this->processSaleItems($business, $outletId, $changes['sale_items'] ?? []);
                 $this->processExpenses($business, $outletId, $changes['expenses'] ?? []);
                 $this->processCashLedger($business, $outletId, $changes['cash_ledger'] ?? []);
                 $this->processStockMovements($business, $outletId, $changes['stock_movements'] ?? [], $cashierSafe);
-                $this->processPromos($business, $changes['promos'] ?? []);
                 $this->processDeletions($business, $outletId, $changes['deletions'] ?? []);
 
                 SyncRequest::create([

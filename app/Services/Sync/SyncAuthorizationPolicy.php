@@ -225,6 +225,17 @@ final class SyncAuthorizationPolicy
         $batchPromoCounts = [];
         $batchCustomerPromoCounts = [];
 
+        /** @var array<string, array<string, mixed>> $incomingPromosBySyncId */
+        $incomingPromosBySyncId = [];
+        if (isset($changes['promos']) && is_array($changes['promos'])) {
+            foreach ($changes['promos'] as $incomingPromo) {
+                $pSyncId = strtolower((string) ($incomingPromo['sync_id'] ?? ''));
+                if ($pSyncId !== '') {
+                    $incomingPromosBySyncId[$pSyncId] = $incomingPromo;
+                }
+            }
+        }
+
         foreach ($sales as $sale) {
             $subtotal = (int) ($sale['subtotal'] ?? 0);
             $discount = (int) ($sale['discount_amount'] ?? 0);
@@ -246,6 +257,11 @@ final class SyncAuthorizationPolicy
                 ->first();
 
             if (! $promo instanceof Promo) {
+                // Allow a brand-new offline promo and its sale synced together in the same batch.
+                if (isset($incomingPromosBySyncId[strtolower($promoSyncId)]) && $discount >= 0 && $discount <= $subtotal) {
+                    continue;
+                }
+
                 $violations[] = $this->violation('sales', 'upsert', 'promo_not_found');
 
                 continue;

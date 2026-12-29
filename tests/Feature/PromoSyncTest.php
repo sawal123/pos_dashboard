@@ -298,6 +298,67 @@ class PromoSyncTest extends TestCase
         $response->assertStatus(200);
     }
 
+    public function test_10_same_batch_new_promo_and_sale_succeeds_and_links_sale_promotion(): void
+    {
+        $env = $this->setupSyncEnvironment();
+        $product = $this->createProduct($env['business']);
+        $promoSyncId = (string) Str::uuid();
+        $saleSyncId = (string) Str::uuid();
+
+        $response = $this->withHeader('Authorization', 'Bearer '.$env['token'])
+            ->postJson('/api/sync/push', [
+                'business_id' => $env['business']->id,
+                'device_identifier' => 'POS-01',
+                'request_id' => (string) Str::uuid(),
+                'changes' => [
+                    'promos' => [
+                        [
+                            'sync_id' => $promoSyncId,
+                            'name' => 'Promo Offline Baru',
+                            'discount_type' => 'fixed',
+                            'discount_value' => 5000,
+                            'scope' => 'all',
+                            'status' => 'active',
+                        ],
+                    ],
+                    'sales' => [
+                        [
+                            'sync_id' => $saleSyncId,
+                            'transaction_number' => 'INV-SAME-BATCH-01',
+                            'status' => 'completed',
+                            'subtotal' => 20000,
+                            'discount_amount' => 5000,
+                            'tax_amount' => 0,
+                            'total_amount' => 15000,
+                            'promo_sync_id' => $promoSyncId,
+                            'payment_method' => 'cash',
+                            'payment_status' => 'paid',
+                            'sold_at' => now()->toDateTimeString(),
+                        ],
+                    ],
+                    'sale_items' => [
+                        [
+                            'sync_id' => (string) Str::uuid(),
+                            'sale_sync_id' => $saleSyncId,
+                            'product_sync_id' => $product->sync_id,
+                            'product_name' => $product->name,
+                            'product_sku' => $product->sku,
+                            'unit_price' => 20000,
+                            'quantity' => 1,
+                            'line_total' => 20000,
+                            'unit' => 'pcs',
+                            'kind' => 'product',
+                            'pricing_unit' => 'pcs',
+                        ],
+                    ],
+                ],
+            ]);
+
+        $response->assertStatus(200);
+        $this->assertDatabaseHas('promos', ['sync_id' => $promoSyncId]);
+        $this->assertDatabaseCount('sale_promotions', 1);
+    }
+
     /**
      * @param  array<string, mixed>  $attributes
      */
