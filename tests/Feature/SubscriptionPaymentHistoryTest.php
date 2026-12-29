@@ -11,6 +11,7 @@ use App\Services\Subscription\Midtrans\MidtransGateway;
 use App\Services\Subscription\Midtrans\MidtransNotificationResult;
 use App\Services\Subscription\Midtrans\MidtransSnapResponse;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class SubscriptionPaymentHistoryTest extends TestCase
@@ -107,6 +108,27 @@ class SubscriptionPaymentHistoryTest extends TestCase
     public function test_user_can_cancel_pending_payment(): void
     {
         [$user, $business] = $this->createBusinessWithOwner();
+
+        config()->set('premium.midtrans.server_key', 'SB-Mid-server-test-key');
+        config()->set('premium.midtrans.is_production', false);
+
+        Http::fake([
+            'https://api.sandbox.midtrans.com/v2/pdash-cancel-test-01/status' => Http::sequence()
+                ->push([
+                    'order_id' => 'pdash-cancel-test-01',
+                    'gross_amount' => '49000.00',
+                    'transaction_status' => 'pending',
+                ], 200)
+                ->push([
+                    'order_id' => 'pdash-cancel-test-01',
+                    'gross_amount' => '49000.00',
+                    'transaction_status' => 'cancel',
+                ], 200),
+            'https://api.sandbox.midtrans.com/v2/pdash-cancel-test-01/cancel' => Http::response([
+                'status_code' => '200',
+                'transaction_status' => 'cancel',
+            ], 200),
+        ]);
 
         $payment = SubscriptionPayment::create([
             'business_id' => $business->id,
