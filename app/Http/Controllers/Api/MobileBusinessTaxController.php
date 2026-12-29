@@ -8,6 +8,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\User;
 use App\Services\Authorization\BusinessAuthorizer;
+use App\Services\Authorization\BusinessPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -22,6 +23,13 @@ class MobileBusinessTaxController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if (! $user->tokenCan('mobile')) {
+            return response()->json([
+                'message' => 'Mobile API token is required.',
+                'code' => 'MOBILE_TOKEN_REQUIRED',
+            ], 403);
+        }
+
         $role = $this->authorizer->roleIn($user, $business);
         if ($role === null) {
             return response()->json([
@@ -30,10 +38,10 @@ class MobileBusinessTaxController extends Controller
             ], 403);
         }
 
-        if ($role === Business::ROLE_CASHIER) {
+        if (! $this->authorizer->allows($user, $business, BusinessPermission::BUSINESS_SETTINGS_MANAGE)) {
             return response()->json([
-                'message' => 'Kasir tidak memiliki izin untuk mengubah pengaturan pajak bisnis.',
-                'code' => 'FORBIDDEN_CASHIER',
+                'message' => 'Anda tidak memiliki izin untuk mengubah pengaturan pajak bisnis.',
+                'code' => $role === Business::ROLE_CASHIER ? 'FORBIDDEN_CASHIER' : 'FORBIDDEN',
             ], 403);
         }
 

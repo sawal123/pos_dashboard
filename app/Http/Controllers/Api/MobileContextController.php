@@ -96,6 +96,9 @@ class MobileContextController extends Controller
             if ($deviceIdentifier !== '') {
                 $device = Device::where('business_id', $business->id)
                     ->where('identifier', $deviceIdentifier)
+                    ->when($role === Business::ROLE_CASHIER && $assignedOutletId !== null, function ($q) use ($assignedOutletId) {
+                        $q->where('outlet_id', (int) $assignedOutletId);
+                    })
                     ->first();
 
                 if ($device instanceof Device) {

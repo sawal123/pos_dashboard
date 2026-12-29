@@ -81,6 +81,11 @@ class MobileSubscriptionCheckoutController extends Controller
                 'message' => 'Checkout is not available because official pricing or Midtrans configuration is incomplete.',
                 'code' => 'CHECKOUT_UNAVAILABLE',
             ], 409);
+        } catch (\Throwable) {
+            return response()->json([
+                'message' => 'Gagal menghubungi penyedia pembayaran. Silakan coba lagi.',
+                'code' => 'CHECKOUT_GATEWAY_UNAVAILABLE',
+            ], 503);
         }
 
         return response()->json([

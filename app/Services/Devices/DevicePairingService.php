@@ -202,6 +202,20 @@ class DevicePairingService
                     );
                 }
 
+                $assignedOutletId = $cashier->businesses()
+                    ->where('businesses.id', $lockedBusiness->id)
+                    ->first()
+                    ?->pivot
+                    ?->getAttribute('outlet_id');
+
+                if ($assignedOutletId !== null && (int) $assignedOutletId !== (int) $pairing->outlet_id) {
+                    throw new DevicePairingException(
+                        'PAIRING_OUTLET_MISMATCH',
+                        'Kode pairing ini bukan untuk cabang yang ditugaskan kepada Anda.',
+                        403,
+                    );
+                }
+
                 $pairingOutlet = Outlet::find($pairing->outlet_id);
                 if (! $pairingOutlet || ! $pairingOutlet->hasCloudAccess()) {
                     throw new DevicePairingException(

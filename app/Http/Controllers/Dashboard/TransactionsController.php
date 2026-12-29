@@ -57,9 +57,13 @@ class TransactionsController extends Controller
         ]);
 
         // Default outlet filter to active branch from sidebar context if not explicitly passed
-        if (! $request->has('outlet_id')) {
+        $role = $request->attributes->get('dashboard_business_role');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null) {
+            $filters['outlet_id'] = (int) $cashierOutletId;
+        } elseif (! $request->has('outlet_id')) {
             $activeOutletId = session('dashboard.active_outlet_id');
-            if ($activeOutletId) {
+            if ($activeOutletId && $activeOutletId !== 'all' && is_numeric($activeOutletId)) {
                 $filters['outlet_id'] = (int) $activeOutletId;
             }
         }
@@ -109,6 +113,12 @@ class TransactionsController extends Controller
         $currentBusiness = $request->attributes->get('dashboard_business');
         if ($currentBusiness === null || (int) $sale->business_id !== (int) $currentBusiness->id) {
             abort(404);
+        }
+
+        $role = $request->attributes->get('dashboard_business_role');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null && (int) $sale->outlet_id !== (int) $cashierOutletId) {
+            abort(403, 'Kasir tidak memiliki akses ke cabang transaksi ini.');
         }
 
         $validated = $request->validate([
@@ -235,6 +245,12 @@ class TransactionsController extends Controller
             abort(404);
         }
 
+        $role = $request->attributes->get('dashboard_business_role');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null && (int) $sale->outlet_id !== (int) $cashierOutletId) {
+            abort(403, 'Kasir tidak memiliki akses ke cabang transaksi ini.');
+        }
+
         $outlet = Outlet::query()
             ->where('business_id', $currentBusiness->id)
             ->where('id', (int) $sale->outlet_id)
@@ -311,6 +327,12 @@ class TransactionsController extends Controller
         $currentBusiness = $request->attributes->get('dashboard_business');
         if ($currentBusiness === null || (int) $sale->business_id !== (int) $currentBusiness->id) {
             abort(404);
+        }
+
+        $role = $request->attributes->get('dashboard_business_role');
+        $cashierOutletId = $request->attributes->get('dashboard_cashier_outlet_id');
+        if ($role === Business::ROLE_CASHIER && $cashierOutletId !== null && (int) $sale->outlet_id !== (int) $cashierOutletId) {
+            abort(403, 'Kasir tidak memiliki akses ke cabang transaksi ini.');
         }
 
         $validated = $request->validate([

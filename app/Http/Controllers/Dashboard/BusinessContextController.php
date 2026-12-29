@@ -56,6 +56,7 @@ class BusinessContextController extends Controller
                 'dashboard.active_outlet_id' => 'all',
                 'dashboard.outlet_user_selected' => true,
             ]);
+            session()->forget(['pos.active_outlet_id', 'pos.outlet_confirmed']);
 
             return redirect()->back();
         }

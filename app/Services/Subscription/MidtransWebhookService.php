@@ -66,6 +66,10 @@ final class MidtransWebhookService
 
             $newStatus = $this->mapper->toInternalStatus($notification->transactionStatus, $notification->fraudStatus);
 
+            if ($newStatus === SubscriptionPayment::STATUS_PAID && ! $this->matchesExpectedAmountAndCurrency($notification->payload, $payment)) {
+                return $payment;
+            }
+
             if ($newStatus !== null && $this->canTransition($payment->status, $newStatus)) {
                 $payment->forceFill([
                     'provider_transaction_id' => $notification->transactionId,
@@ -96,6 +100,24 @@ final class MidtransWebhookService
         }
 
         return MidtransWebhookResult::handled();
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function matchesExpectedAmountAndCurrency(array $payload, SubscriptionPayment $payment): bool
+    {
+        if (isset($payload['gross_amount'])) {
+            if (! is_numeric($payload['gross_amount']) || (float) $payload['gross_amount'] !== (float) $payment->amount) {
+                return false;
+            }
+        }
+
+        if (isset($payload['currency']) && strtoupper((string) $payload['currency']) !== strtoupper((string) $payment->currency)) {
+            return false;
+        }
+
+        return true;
     }
 
     private function canTransition(string $current, string $next): bool

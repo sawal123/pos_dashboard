@@ -118,8 +118,10 @@ Route::post('auth/google', [GoogleLoginController::class, 'store'])
 // Midtrans Snap browser redirects. Payment truth remains the server-to-server
 // webhook at POST /api/webhooks/midtrans.
 Route::get('dashboard/midtrans/finish', [MidtransRedirectController::class, 'finish'])
+    ->middleware('throttle:30,1')
     ->name('midtrans.finish');
 Route::get('dashboard/midtrans/failed', [MidtransRedirectController::class, 'failed'])
+    ->middleware('throttle:30,1')
     ->name('midtrans.failed');
 
 Route::middleware(['auth', 'verified', ShareDashboardBusinessContext::class])->group(function () {

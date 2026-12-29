@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\Business;
 use App\Models\Unit;
 use App\Models\User;
+use App\Services\Authorization\BusinessAuthorizer;
+use App\Services\Authorization\BusinessPermission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -18,6 +20,14 @@ class MobileUnitsController extends Controller
     {
         /** @var User $user */
         $user = $request->user();
+
+        if (! $user->tokenCan('mobile')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mobile API token is required.',
+                'code' => 'MOBILE_TOKEN_REQUIRED',
+            ], 403);
+        }
 
         $businessId = (int) ($request->query('business_id') ?? $request->input('business_id'));
 
@@ -53,6 +63,14 @@ class MobileUnitsController extends Controller
         /** @var User $user */
         $user = $request->user();
 
+        if (! $user->tokenCan('mobile')) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Mobile API token is required.',
+                'code' => 'MOBILE_TOKEN_REQUIRED',
+            ], 403);
+        }
+
         $validated = $request->validate([
             'business_id' => ['required', 'integer'],
             'name' => ['required', 'string', 'max:50'],
@@ -65,6 +83,14 @@ class MobileUnitsController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Business access denied.',
+            ], 403);
+        }
+
+        if (! app(BusinessAuthorizer::class)->allows($user, $business, BusinessPermission::PRODUCTS_MANAGE)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki izin untuk menambah satuan produk.',
+                'code' => 'FORBIDDEN',
             ], 403);
         }
 
