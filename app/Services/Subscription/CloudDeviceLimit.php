@@ -38,7 +38,7 @@ final class CloudDeviceLimit
      */
     public function limit(?Business $business = null): int
     {
-        if ($business instanceof Business) {
+        if ($business instanceof Business && (int) ($business->max_devices ?? 5) > 5) {
             return $business->maxDevices();
         }
 

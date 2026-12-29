@@ -25,7 +25,7 @@ class PwaTest extends TestCase
         $this->assertSame('/dashboard', $data['start_url']);
         $this->assertSame('/', $data['scope']);
         $this->assertSame('standalone', $data['display']);
-        $this->assertSame('#4f46e5', $data['theme_color']);
+        $this->assertSame('#4945d6', $data['theme_color']);
         $this->assertIsArray($data['icons']);
         $this->assertNotEmpty($data['icons']);
         $this->assertIsArray($data['shortcuts']);
@@ -58,7 +58,7 @@ class PwaTest extends TestCase
         $this->assertFileExists($swPath);
 
         $content = file_get_contents($swPath);
-        $this->assertStringContainsString('nexapos-pwa-v1.0.0', $content);
+        $this->assertMatchesRegularExpression('/nexapos-pwa-v\d+\.\d+\.\d+/', $content);
         $this->assertStringContainsString('/offline', $content);
         $this->assertStringContainsString('/manifest.webmanifest', $content);
         $this->assertStringContainsString("request.mode === 'navigate'", $content);

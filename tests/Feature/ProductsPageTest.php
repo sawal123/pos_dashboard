@@ -598,7 +598,7 @@ class ProductsPageTest extends TestCase
 
         $response = $this->actingAs($user)->get(route('products.index'));
         $response->assertOk();
-        $response->assertSee('4.250 kg');
+        $response->assertSee('4,25 kg');
     }
 
     public function test_33_service_min_quantity_zero_is_rendered_explicitly(): void

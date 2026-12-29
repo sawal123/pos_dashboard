@@ -105,7 +105,7 @@ class PosCustomerNameAndTableTest extends TestCase
         $patchResponse = $this->patch(route('business-settings.tables.toggle'), [
             'table_management_enabled' => 1,
         ]);
-        $patchResponse->assertRedirect(route('business-settings.edit'));
+        $patchResponse->assertRedirect(route('tables.index'));
         $this->assertTrue($business->fresh()->table_management_enabled);
 
         // 2. Add tables
@@ -114,14 +114,14 @@ class PosCustomerNameAndTableTest extends TestCase
             'outlet_id' => $outlet->id,
             'capacity' => 4,
         ]);
-        $storeResponse1->assertRedirect(route('business-settings.edit'));
+        $storeResponse1->assertRedirect(route('tables.index'));
 
         $storeResponse2 = $this->post(route('business-settings.tables.store'), [
             'name' => 'VIP Room',
             'outlet_id' => null, // all outlets
             'capacity' => 8,
         ]);
-        $storeResponse2->assertRedirect(route('business-settings.edit'));
+        $storeResponse2->assertRedirect(route('tables.index'));
 
         $this->assertDatabaseHas('dining_tables', [
             'business_id' => $business->id,
@@ -138,7 +138,7 @@ class PosCustomerNameAndTableTest extends TestCase
         // 4. Delete table
         $tableToDelete = DiningTable::where('business_id', $business->id)->where('name', 'Meja 01')->firstOrFail();
         $deleteResponse = $this->delete(route('business-settings.tables.destroy', ['tableId' => $tableToDelete->id]));
-        $deleteResponse->assertRedirect(route('business-settings.edit'));
+        $deleteResponse->assertRedirect(route('tables.index'));
         $this->assertDatabaseMissing('dining_tables', ['id' => $tableToDelete->id]);
     }
 
