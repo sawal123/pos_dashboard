@@ -567,6 +567,29 @@ class Business extends Model
     }
 
     /**
+     * Whether the business already has any non-deleted products/menus or sales transactions.
+     */
+    public function hasOperationalDataForBusinessTypeLock(): bool
+    {
+        if (Product::query()->where('business_id', $this->id)->where('status', '!=', 'deleted')->exists()) {
+            return true;
+        }
+
+        return Sale::query()->where('business_id', $this->id)->exists();
+    }
+
+    /**
+     * Business type is locked permanently only after a type is set AND the
+     * business already has at least one product/menu or transaction.
+     */
+    public function isBusinessTypeLocked(): bool
+    {
+        return $this->business_type !== null
+            && trim((string) $this->business_type) !== ''
+            && $this->hasOperationalDataForBusinessTypeLock();
+    }
+
+    /**
      * Configured maximum allowed connected devices (minimum 5 default/automatic).
      */
     public function maxDevices(): int

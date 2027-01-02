@@ -25,7 +25,7 @@ class PriceTiersController extends Controller
         $tiers = PriceTier::query()
             ->where('business_id', $business->id)
             ->where('status', PriceTier::STATUS_ACTIVE)
-            ->withCount('productPrices')
+            ->withCount(['productPrices', 'sales'])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->orderBy('id')
@@ -161,6 +161,12 @@ class PriceTiersController extends Controller
         $business = $this->activeBusiness($request);
         if ((int) $priceTier->business_id !== (int) $business->id || $priceTier->status !== PriceTier::STATUS_ACTIVE) {
             abort(404);
+        }
+
+        if ($blockReason = $priceTier->deletionBlockReason()) {
+            return redirect()
+                ->route('price-tiers.index')
+                ->withErrors(['price_tier' => $blockReason]);
         }
 
         $name = $priceTier->name;

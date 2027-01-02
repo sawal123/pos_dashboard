@@ -34,6 +34,48 @@
             </div>
         @endif
 
+        <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-4">
+            <div>
+                <h2 class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                    <i data-lucide="store" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                    <span>Nama Bisnis / Toko</span>
+                </h2>
+                <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                    Ubah nama bisnis atau toko Anda kapan saja. Nama ini akan tampil di dashboard, struk kasir, dan aplikasi mobile.
+                </p>
+            </div>
+            <form method="POST" action="{{ route('business-settings.name.update') }}" class="flex flex-col sm:flex-row sm:items-end gap-3">
+                @csrf
+                @method('PATCH')
+                <div class="flex-1">
+                    <label for="businessNameInput" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">
+                        Nama Bisnis / Toko
+                    </label>
+                    <input
+                        type="text"
+                        id="businessNameInput"
+                        name="name"
+                        required
+                        minlength="2"
+                        maxlength="120"
+                        value="{{ old('name', $business->name) }}"
+                        placeholder="Contoh: Kopi Nusantara"
+                        class="w-full h-10 px-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-950 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    >
+                    @error('name')
+                        <p class="mt-1 text-xs text-rose-600 dark:text-rose-400">{{ $message }}</p>
+                    @enderror
+                </div>
+                <button
+                    type="submit"
+                    class="inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer shrink-0"
+                >
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>Simpan Nama</span>
+                </button>
+            </form>
+        </section>
+
         <section class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-3">
             <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                 <div class="space-y-1">
@@ -50,12 +92,14 @@
                 </div>
                 <span
                     id="businessTypeStateBadge"
-                    data-business-type-state="{{ $hasType ? 'set' : 'unset' }}"
-                    class="inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold self-start {{ $hasType
+                    data-business-type-state="{{ $isTypeLocked ? 'locked' : ($hasType ? 'set' : 'unset') }}"
+                    class="inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold self-start {{ $isTypeLocked
                         ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' }}"
+                        : ($hasType
+                            ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800') }}"
                 >
-                    {{ $hasType ? 'Terkunci' : 'Belum ditentukan' }}
+                    {{ $isTypeLocked ? 'Terkunci' : ($hasType ? 'Dapat Diubah' : 'Belum ditentukan') }}
                 </span>
             </div>
 
@@ -71,6 +115,7 @@
             :currentType="$currentType"
             :currentTypeLabel="$currentTypeLabel"
             :hasType="$hasType"
+            :isTypeLocked="$isTypeLocked"
             :typeOptions="$typeOptions"
         />
 

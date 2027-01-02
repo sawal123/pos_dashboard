@@ -126,4 +126,33 @@ class PriceTier extends Model
 
         return 'Ikut Harga Outlet';
     }
+
+    /**
+     * Return a human-readable reason if this tier cannot be deleted because it
+     * is still referenced by product overrides or historical sales; null if safe.
+     */
+    public function deletionBlockReason(): ?string
+    {
+        $productsCount = (int) $this->productPrices()->count();
+        $salesCount = (int) $this->sales()->count();
+
+        if ($productsCount > 0 && $salesCount > 0) {
+            return "Tingkatan harga \"{$this->name}\" tidak dapat dihapus karena masih digunakan pada {$productsCount} produk/menu dan {$salesCount} transaksi. Silakan nonaktifkan saja jika tidak ingin ditampilkan di POS.";
+        }
+
+        if ($productsCount > 0) {
+            return "Tingkatan harga \"{$this->name}\" tidak dapat dihapus karena masih digunakan pada {$productsCount} produk/menu. Hapus override harga pada produk terkait terlebih dahulu atau nonaktifkan tingkatan ini.";
+        }
+
+        if ($salesCount > 0) {
+            return "Tingkatan harga \"{$this->name}\" tidak dapat dihapus karena sudah memiliki {$salesCount} riwayat transaksi. Silakan nonaktifkan saja jika tidak ingin ditampilkan di POS.";
+        }
+
+        return null;
+    }
+
+    public function canBeDeleted(): bool
+    {
+        return $this->deletionBlockReason() === null;
+    }
 }

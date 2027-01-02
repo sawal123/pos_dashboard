@@ -101,15 +101,26 @@ class PriceTierFeatureTest extends TestCase
         $this->assertNotNull($override);
         $this->assertSame(26000, (int) $override->price);
 
-        // Soft-delete tier removes override and marks tier deleted
+        // Deleting a tier that still has a product override is blocked
         $this->actingAs($owner)
             ->delete(route('price-tiers.destroy', $tier))
-            ->assertRedirect(route('price-tiers.index'));
+            ->assertRedirect(route('price-tiers.index'))
+            ->assertSessionHasErrors('price_tier');
+
+        $tier->refresh();
+        $this->assertSame(PriceTier::STATUS_ACTIVE, $tier->status);
+
+        // Once product override is removed (and no sales exist), deletion succeeds
+        ProductPriceTier::where('price_tier_id', $tier->id)->delete();
+
+        $this->actingAs($owner)
+            ->delete(route('price-tiers.destroy', $tier))
+            ->assertRedirect(route('price-tiers.index'))
+            ->assertSessionHasNoErrors();
 
         $tier->refresh();
         $this->assertSame(PriceTier::STATUS_DELETED, $tier->status);
         $this->assertFalse($tier->is_active);
-        $this->assertSame(0, ProductPriceTier::where('price_tier_id', $tier->id)->count());
     }
 
     public function test_web_pos_checkout_applies_tier_pricing_and_outlet_only_promo(): void
