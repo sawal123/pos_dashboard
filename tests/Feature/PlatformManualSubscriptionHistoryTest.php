@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\Business;
+use App\Models\PlatformAuditLog;
 use App\Models\Subscription;
 use App\Models\SubscriptionPayment;
 use App\Models\User;
+use App\Support\PlatformAuditAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -88,5 +90,42 @@ class PlatformManualSubscriptionHistoryTest extends TestCase
             ->assertSee('Manual Admin')
             ->assertSee('Transfer BCA Manual')
             ->assertSee('490.000');
+    }
+
+    public function test_backfill_migration_imports_historical_manual_audit_logs_idempotently(): void
+    {
+        $admin = User::factory()->create([
+            'name' => 'Platform Owner',
+            'email' => 'owner@platform.test',
+            'is_platform_admin' => true,
+        ]);
+        $business = Business::factory()->create(['name' => 'Toko Lama']);
+
+        $log = PlatformAuditLog::create([
+            'actor_user_id' => $admin->id,
+            'actor_name' => $admin->name,
+            'actor_email' => $admin->email,
+            'action' => PlatformAuditAction::SUBSCRIPTION_CLOUD_ACTIVATED,
+            'target_type' => PlatformAuditAction::TARGET_SUBSCRIPTION,
+            'target_id' => '99',
+            'target_label' => $business->name,
+            'business_id' => $business->id,
+            'before_state' => ['plan' => 'free'],
+            'after_state' => ['plan' => 'cloud', 'expires_at' => now()->addYear()->toIso8601String()],
+            'metadata' => ['billing_period' => 'yearly', 'administrative_override' => true],
+            'created_at' => now()->subDays(3),
+        ]);
+
+        $migration = require database_path('migrations/2027_01_02_000001_backfill_manual_subscription_payments_from_audit_logs.php');
+        $migration->up();
+        // Re-running must be idempotent (no duplicate row)
+        $migration->up();
+
+        $payments = SubscriptionPayment::where('business_id', $business->id)->get();
+        $this->assertCount(1, $payments);
+        $this->assertSame('manual-audit-'.$log->id, $payments[0]->provider_order_id);
+        $this->assertSame(SubscriptionPayment::PROVIDER_MANUAL, $payments[0]->provider);
+        $this->assertSame(SubscriptionPayment::STATUS_PAID, $payments[0]->status);
+        $this->assertSame('yearly', $payments[0]->billing_period);
     }
 }
