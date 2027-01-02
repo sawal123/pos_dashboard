@@ -91,6 +91,18 @@ class DashboardTransactionsData
             $query->where('outlet_id', $outletId);
         }
 
+        // Price tier / channel filter ('outlet' or numeric tier id)
+        $priceTierFilter = isset($filters['price_tier_id']) && $filters['price_tier_id'] !== '' && $filters['price_tier_id'] !== 'all'
+            ? (string) $filters['price_tier_id']
+            : null;
+        if ($priceTierFilter !== null) {
+            if ($priceTierFilter === 'outlet') {
+                $query->whereNull('price_tier_id');
+            } elseif (ctype_digit($priceTierFilter)) {
+                $query->where('price_tier_id', (int) $priceTierFilter);
+            }
+        }
+
         // Payment method — filter on raw DB value
         $paymentMethod = isset($filters['payment_method']) && $filters['payment_method'] !== '' && $filters['payment_method'] !== 'all'
             ? (string) $filters['payment_method']
@@ -447,6 +459,8 @@ class DashboardTransactionsData
             'sold_at_raw' => $soldAtRaw,
 
             'outlet_name' => $outletName,
+            'price_tier_id' => $sale->price_tier_id,
+            'price_tier_name' => $sale->price_tier_name ?: 'Outlet',
             'shift_name' => $shiftName,
             'customer_name' => $customerName,
             'table_number' => $sale->table_number,

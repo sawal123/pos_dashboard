@@ -132,6 +132,9 @@
             @if(!empty($sale->table_number))
                 <br>No. Meja: {{ $sale->table_number }}
             @endif
+            @if(!empty($sale->price_tier_name))
+                <br>Channel: {{ $sale->price_tier_name }}
+            @endif
         </div>
     </div>
 

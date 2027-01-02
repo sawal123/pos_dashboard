@@ -212,6 +212,8 @@ class Business extends Model
             SyncRequest::where('business_id', $business->id)->delete();
             Device::where('business_id', $business->id)->delete();
             Product::where('business_id', $business->id)->delete();
+            ProductPriceTier::where('business_id', $business->id)->delete();
+            PriceTier::where('business_id', $business->id)->delete();
             Category::where('business_id', $business->id)->delete();
             SyncCounter::where('business_id', $business->id)->delete();
         });
@@ -257,6 +259,16 @@ class Business extends Model
     public function diningTables(): HasMany
     {
         return $this->hasMany(DiningTable::class)->orderBy('sort_order')->orderBy('name');
+    }
+
+    /**
+     * Business-level pricing tiers / sales channels (e.g. GrabFood, GoFood).
+     *
+     * @return HasMany<PriceTier, $this>
+     */
+    public function priceTiers(): HasMany
+    {
+        return $this->hasMany(PriceTier::class)->orderBy('sort_order')->orderBy('name');
     }
 
     /**

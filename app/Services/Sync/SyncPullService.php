@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
 use App\Models\Expense;
+use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\Sale;
@@ -18,6 +19,7 @@ use App\Models\SyncCounter;
 use App\Models\User;
 use App\Models\VariantGroup;
 use App\Services\Catalog\OutletPricing;
+use App\Services\Catalog\TieredPricing;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
 
@@ -25,6 +27,7 @@ class SyncPullService
 {
     public function __construct(
         private readonly OutletPricing $outletPricing = new OutletPricing,
+        private readonly TieredPricing $tieredPricing = new TieredPricing,
     ) {}
 
     /**
@@ -46,6 +49,7 @@ class SyncPullService
         if ($serverSequence === 0
             || Category::where('business_id', $business->id)->where(fn ($q) => $q->whereNull('sync_sequence')->orWhere('sync_sequence', '<=', 0))->exists()
             || Product::where('business_id', $business->id)->where(fn ($q) => $q->whereNull('sync_sequence')->orWhere('sync_sequence', '<=', 0))->exists()
+            || PriceTier::where('business_id', $business->id)->where(fn ($q) => $q->whereNull('sync_sequence')->orWhere('sync_sequence', '<=', 0))->exists()
         ) {
             $serverSequence = SyncSequence::resequenceBusiness($business->id);
         }
@@ -76,6 +80,35 @@ class SyncPullService
             ];
         }
 
+        // Price Tiers
+        $priceTiers = PriceTier::where('business_id', $business->id)
+            ->where('sync_sequence', '>', $after)
+            ->where('sync_sequence', '<=', $serverSequence)
+            ->orderBy('sync_sequence', 'asc')
+            ->limit($fetchLimit)
+            ->get();
+
+        foreach ($priceTiers as $tier) {
+            $records[] = [
+                'entity' => 'price_tiers',
+                'sync_sequence' => (int) $tier->sync_sequence,
+                'data' => [
+                    'sync_id' => $tier->sync_id,
+                    'sync_version' => (int) $tier->sync_version,
+                    'name' => $tier->name,
+                    'code' => $tier->code,
+                    'markup_type' => $tier->markup_type,
+                    'markup_value' => (float) $tier->markup_value,
+                    'rounding_unit' => (int) $tier->rounding_unit,
+                    'is_active' => (bool) $tier->is_active,
+                    'sort_order' => (int) $tier->sort_order,
+                    'status' => $tier->status,
+                ],
+            ];
+        }
+
+        $activePriceTiers = $this->tieredPricing->activeTiersForBusiness($business->id);
+
         // Products
         $products = Product::where('business_id', $business->id)
             ->where('sync_sequence', '>', $after)
@@ -85,6 +118,7 @@ class SyncPullService
             ->with([
                 'category',
                 'variantGroups',
+                'tierPrices',
                 'outletOverrides' => fn ($q) => $q->where('outlet_id', $outletId),
             ])
             ->get();
@@ -92,6 +126,14 @@ class SyncPullService
         foreach ($products as $prod) {
             $pricing = $this->outletPricing->forProduct($prod, $outletId);
             $effectiveStatus = $pricing['is_available'] ? $prod->status : 'inactive';
+            $tierPrices = array_map(
+                static fn (array $tp): array => [
+                    'price_tier_sync_id' => $tp['price_tier_sync_id'],
+                    'price' => $tp['price'],
+                    'is_override' => $tp['is_override'],
+                ],
+                $this->tieredPricing->allTiersForProduct($prod, $outletId, $activePriceTiers)
+            );
 
             $records[] = [
                 'entity' => 'products',
@@ -117,6 +159,7 @@ class SyncPullService
                     'estimated_duration' => $prod->estimated_duration,
                     'status' => $effectiveStatus,
                     'variant_group_sync_ids' => $prod->variantGroups->pluck('sync_id')->values()->all(),
+                    'tier_prices' => $tierPrices,
                 ],
             ];
         }
@@ -180,7 +223,7 @@ class SyncPullService
             ->where('sync_sequence', '<=', $serverSequence)
             ->orderBy('sync_sequence', 'asc')
             ->limit($fetchLimit)
-            ->with(['customer', 'shift'])
+            ->with(['customer', 'shift', 'priceTier'])
             ->get();
 
         foreach ($sales as $sale) {
@@ -192,6 +235,8 @@ class SyncPullService
                     'sync_version' => (int) $sale->sync_version,
                     'customer_sync_id' => $sale->customer?->sync_id,
                     'shift_sync_id' => $sale->shift?->sync_id,
+                    'price_tier_sync_id' => $sale->priceTier?->sync_id,
+                    'price_tier_name' => $sale->price_tier_name,
                     'transaction_number' => $sale->transaction_number,
                     'status' => $sale->status,
                     'subtotal' => (int) $sale->subtotal,

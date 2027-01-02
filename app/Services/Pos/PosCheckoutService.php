@@ -8,6 +8,7 @@ use App\Models\Business;
 use App\Models\CashLedger;
 use App\Models\Customer;
 use App\Models\Outlet;
+use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\Sale;
@@ -18,6 +19,7 @@ use App\Models\User;
 use App\Models\VariantGroup;
 use App\Models\VariantOption;
 use App\Services\Catalog\OutletPricing;
+use App\Services\Catalog\TieredPricing;
 use App\Services\Inventory\StockLedgerService;
 use App\Services\Payment\PaymentMethodService;
 use App\Services\Promo\PromoEvaluator;
@@ -35,6 +37,7 @@ class PosCheckoutService
         protected PromoEvaluator $promoEvaluator,
         protected PosShiftService $shiftService,
         protected OutletPricing $outletPricing = new OutletPricing,
+        protected TieredPricing $tieredPricing = new TieredPricing,
     ) {}
 
     /**
@@ -42,9 +45,14 @@ class PosCheckoutService
      *
      * @param  array{
      *     outlet_id: int,
+     *     price_tier_id?: int|null,
      *     shift_id?: int|null,
      *     customer_id?: int|null,
-     *     payment_method: string,
+     *     customer_name?: string|null,
+     *     table_number?: string|null,
+     *     payment_method?: string|null,
+     *     payment_status?: string|null,
+     *     pay_later?: bool|null,
      *     cash_received?: int|null,
      *     promo_id?: int|null,
      *     note?: string|null,
@@ -133,6 +141,24 @@ class PosCheckoutService
             }
         }
 
+        // 4b. Resolve optional Price Tier (null = Outlet master)
+        $priceTier = null;
+        if (! empty($payload['price_tier_id'])) {
+            /** @var PriceTier|null $priceTier */
+            $priceTier = PriceTier::query()
+                ->where('business_id', $business->id)
+                ->where('id', (int) $payload['price_tier_id'])
+                ->where('status', PriceTier::STATUS_ACTIVE)
+                ->where('is_active', true)
+                ->first();
+
+            if ($priceTier === null) {
+                throw ValidationException::withMessages([
+                    'price_tier_id' => 'Tingkatan harga yang dipilih tidak ditemukan atau sedang nonaktif.',
+                ]);
+            }
+        }
+
         // 5. Validate Items List
         $itemsData = $payload['items'];
         if (empty($itemsData)) {
@@ -148,6 +174,7 @@ class PosCheckoutService
             $outlet,
             $shift,
             $customer,
+            $priceTier,
             $payload,
             $clientSaleId,
             $itemsData,
@@ -210,7 +237,10 @@ class PosCheckoutService
             $lockedProducts = Product::query()
                 ->where('business_id', $business->id)
                 ->whereIn('id', $allLockProductIds)
-                ->with(['outletOverrides' => fn ($q) => $q->where('outlet_id', $outlet->id)])
+                ->with([
+                    'outletOverrides' => fn ($q) => $q->where('outlet_id', $outlet->id),
+                    'tierPrices',
+                ])
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -249,14 +279,14 @@ class PosCheckoutService
                     ]);
                 }
 
-                $outletPricing = $this->outletPricing->forProduct($product, $outlet);
-                if (! $outletPricing['is_available']) {
+                $resolvedPricing = $this->tieredPricing->forProduct($product, $outlet, $priceTier);
+                if (! $resolvedPricing['is_available']) {
                     throw ValidationException::withMessages([
                         'items' => "Produk '{$product->name}' tidak tersedia di cabang ini.",
                     ]);
                 }
 
-                $unitPrice = (int) $outletPricing['price'];
+                $unitPrice = (int) $resolvedPricing['effective_price'];
                 $unitCost = (float) $product->cost;
 
                 // Process selected variants for this line item
@@ -469,6 +499,8 @@ class PosCheckoutService
             $sale = new Sale([
                 'business_id' => $business->id,
                 'outlet_id' => $outlet->id,
+                'price_tier_id' => $priceTier?->id,
+                'price_tier_name' => $priceTier?->name,
                 'shift_id' => $shift->id,
                 'customer_id' => $customer?->id,
                 'table_number' => $tableNumber,
@@ -672,6 +704,14 @@ class PosCheckoutService
                 ->where('id', (int) $lockedSale->outlet_id)
                 ->firstOrFail();
 
+            /** @var PriceTier|null $priceTier */
+            $priceTier = $lockedSale->price_tier_id
+                ? PriceTier::query()
+                    ->where('business_id', $business->id)
+                    ->where('id', (int) $lockedSale->price_tier_id)
+                    ->first()
+                : null;
+
             // Extract all variant option IDs across added items
             $allOptionIds = [];
             foreach ($itemsData as $row) {
@@ -715,7 +755,10 @@ class PosCheckoutService
             $lockedProducts = Product::query()
                 ->where('business_id', $business->id)
                 ->whereIn('id', $allLockProductIds)
-                ->with(['outletOverrides' => fn ($q) => $q->where('outlet_id', $outlet->id)])
+                ->with([
+                    'outletOverrides' => fn ($q) => $q->where('outlet_id', $outlet->id),
+                    'tierPrices',
+                ])
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
@@ -751,14 +794,14 @@ class PosCheckoutService
                     ]);
                 }
 
-                $outletPricing = $this->outletPricing->forProduct($product, $outlet);
-                if (! $outletPricing['is_available']) {
+                $resolvedPricing = $this->tieredPricing->forProduct($product, $outlet, $priceTier);
+                if (! $resolvedPricing['is_available']) {
                     throw ValidationException::withMessages([
                         'items' => "Produk '{$product->name}' tidak tersedia di cabang ini.",
                     ]);
                 }
 
-                $unitPrice = (int) $outletPricing['price'];
+                $unitPrice = (int) $resolvedPricing['effective_price'];
                 $unitCost = (float) $product->cost;
 
                 $selectedOptionIds = [];

@@ -335,6 +335,39 @@
                     </button>
                 </div>
 
+                {{-- Price Tier / Sales Channel Picker (Outlet Master vs GrabFood/GoFood/etc.) --}}
+                @if(!empty($priceTiers))
+                    <div id="posPriceTierBar" class="space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
+                                <i data-lucide="layers" class="w-3 h-3 text-indigo-500"></i>
+                                <span>Tingkatan Harga</span>
+                            </span>
+                            <span id="posActiveTierBadge" class="text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Outlet (Master)</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                            <button
+                                type="button"
+                                data-pos-tier-btn=""
+                                onclick="selectPriceTier(null)"
+                                class="pos-tier-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 bg-indigo-600 text-white border-indigo-600"
+                            >
+                                Outlet
+                            </button>
+                            @foreach($priceTiers as $tier)
+                                <button
+                                    type="button"
+                                    data-pos-tier-btn="{{ $tier['id'] }}"
+                                    onclick="selectPriceTier({{ (int) $tier['id'] }})"
+                                    class="pos-tier-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400"
+                                >
+                                    {{ $tier['name'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
                 {{-- Customer & Table Number Inputs --}}
                 <div class="space-y-2">
                     {{-- Customer Input --}}
@@ -1204,6 +1237,78 @@
 
         const ALL_PRODUCTS = @json($products);
         const ALL_PROMOS = @json($promos);
+        const ALL_PRICE_TIERS = @json($priceTiers ?? []);
+        let selectedPriceTierId = null;
+
+        function getProductTierPricing(product) {
+            if (!product) {
+                return { price: 0, promoPrice: null, effectivePrice: 0, discountPercent: 0 };
+            }
+            if (selectedPriceTierId !== null && product.tier_prices && product.tier_prices[selectedPriceTierId] !== undefined) {
+                const tierPrice = Number(product.tier_prices[selectedPriceTierId]) || 0;
+                return {
+                    price: tierPrice,
+                    promoPrice: null,
+                    effectivePrice: tierPrice,
+                    discountPercent: 0
+                };
+            }
+            const basePrice = Number(product.price) || 0;
+            const promoPrice = (product.promo_price > 0 && product.promo_price < basePrice) ? Number(product.promo_price) : null;
+            const effectivePrice = promoPrice !== null ? promoPrice : basePrice;
+            const discountPercent = promoPrice !== null && basePrice > 0
+                ? (product.discount_percent || Math.round(((basePrice - promoPrice) / basePrice) * 100))
+                : 0;
+            return { price: basePrice, promoPrice, effectivePrice, discountPercent };
+        }
+
+        function selectPriceTier(tierId) {
+            selectedPriceTierId = tierId === null || tierId === '' ? null : Number(tierId);
+
+            // Update pill styles
+            document.querySelectorAll('.pos-tier-pill').forEach((btn) => {
+                const btnVal = btn.getAttribute('data-pos-tier-btn');
+                const isSelected = (selectedPriceTierId === null && btnVal === '')
+                    || (selectedPriceTierId !== null && String(btnVal) === String(selectedPriceTierId));
+                if (isSelected) {
+                    btn.className = 'pos-tier-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 bg-indigo-600 text-white border-indigo-600';
+                } else {
+                    btn.className = 'pos-tier-pill px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors cursor-pointer shrink-0 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:border-indigo-400';
+                }
+            });
+
+            const badge = document.getElementById('posActiveTierBadge');
+            if (badge) {
+                if (selectedPriceTierId === null) {
+                    badge.textContent = 'Outlet (Master)';
+                    badge.className = 'text-[10px] font-bold text-emerald-600 dark:text-emerald-400';
+                } else {
+                    const tier = ALL_PRICE_TIERS.find(t => Number(t.id) === selectedPriceTierId);
+                    badge.textContent = tier ? tier.name : 'Custom';
+                    badge.className = 'text-[10px] font-bold text-indigo-600 dark:text-indigo-400';
+                }
+            }
+
+            // Reprice existing cart items for the newly selected tier
+            if (Array.isArray(cart) && cart.length > 0) {
+                cart.forEach((item) => {
+                    const prod = ALL_PRODUCTS.find(p => Number(p.id) === Number(item.product_id));
+                    if (!prod) return;
+                    const tp = getProductTierPricing(prod);
+                    const variantAdj = Array.isArray(item.variants)
+                        ? item.variants.reduce((sum, v) => sum + (Number(v.price_adjustment) || 0), 0)
+                        : 0;
+                    item.base_price = tp.price;
+                    item.promo_price = tp.promoPrice;
+                    item.unit_price = tp.effectivePrice + variantAdj;
+                });
+                saveCartToStorage();
+                renderCart();
+                evaluateCartPromo();
+            }
+
+            renderProducts();
+        }
 
         function findProductByCode(rawCode) {
             if (!rawCode) return null;
@@ -1541,22 +1646,21 @@
 
                 let promoBadge = '';
                 let priceHtml = '';
-                const promoPrice = (p.promo_price > 0 && p.promo_price < p.price) ? p.promo_price : null;
-                if (promoPrice) {
-                    const discountPct = p.discount_percent || Math.round(((p.price - promoPrice) / p.price) * 100);
-                    promoBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white shadow-xs">-${discountPct}%</span>`;
+                const tp = getProductTierPricing(p);
+                if (tp.promoPrice !== null) {
+                    promoBadge = `<span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white shadow-xs">-${tp.discountPercent}%</span>`;
                     priceHtml = `
                         <div class="flex flex-col">
-                            <span class="text-[10px] text-slate-400 line-through leading-tight">${formatRp(p.price)}</span>
+                            <span class="text-[10px] text-slate-400 line-through leading-tight">${formatRp(tp.price)}</span>
                             <span class="font-black text-xs md:text-sm text-rose-600 dark:text-rose-400 leading-tight">
-                                ${formatRp(promoPrice)}
+                                ${formatRp(tp.promoPrice)}
                             </span>
                         </div>
                     `;
                 } else {
                     priceHtml = `
                         <span class="font-black text-xs md:text-sm text-slate-900 dark:text-white">
-                            ${formatRp(p.price)}
+                            ${formatRp(tp.effectivePrice)}
                         </span>
                     `;
                 }
@@ -1611,14 +1715,12 @@
         function openVariantModal(product) {
             currentVariantProduct = product;
             document.getElementById('variantModalProductName').textContent = product.name;
-            const effectiveBasePrice = (product.promo_price > 0 && product.promo_price < product.price)
-                ? product.promo_price
-                : product.price;
-            if (product.promo_price > 0 && product.promo_price < product.price) {
-                const discountPct = product.discount_percent || Math.round(((product.price - product.promo_price) / product.price) * 100);
-                document.getElementById('variantModalBasePrice').innerHTML = `Harga promo: <span class="font-bold text-rose-600">${formatRp(effectiveBasePrice)}</span> <span class="line-through text-slate-400 text-[11px]">${formatRp(product.price)}</span> <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white">-${discountPct}%</span>`;
+            const tpModal = getProductTierPricing(product);
+            const effectiveBasePrice = tpModal.effectivePrice;
+            if (tpModal.promoPrice !== null) {
+                document.getElementById('variantModalBasePrice').innerHTML = `Harga promo: <span class="font-bold text-rose-600">${formatRp(effectiveBasePrice)}</span> <span class="line-through text-slate-400 text-[11px]">${formatRp(tpModal.price)}</span> <span class="px-1.5 py-0.5 rounded text-[10px] font-extrabold bg-rose-500 text-white">-${tpModal.discountPercent}%</span>`;
             } else {
-                document.getElementById('variantModalBasePrice').textContent = 'Harga dasar: ' + formatRp(product.price);
+                document.getElementById('variantModalBasePrice').textContent = 'Harga dasar: ' + formatRp(tpModal.effectivePrice);
             }
 
             const container = document.getElementById('variantModalGroupsContainer');
@@ -1726,9 +1828,7 @@
                 });
             });
 
-            const effectiveBasePrice = (currentVariantProduct.promo_price > 0 && currentVariantProduct.promo_price < currentVariantProduct.price)
-                ? currentVariantProduct.promo_price
-                : (currentVariantProduct.price || 0);
+            const effectiveBasePrice = getProductTierPricing(currentVariantProduct).effectivePrice;
             const total = effectiveBasePrice + totalAdj;
             document.getElementById('variantModalTotalPrice').textContent = formatRp(total);
 
@@ -1773,9 +1873,7 @@
             });
 
             const variantSummary = summaryParts.join(', ');
-            const effectiveBasePrice = (currentVariantProduct.promo_price > 0 && currentVariantProduct.promo_price < currentVariantProduct.price)
-                ? currentVariantProduct.promo_price
-                : currentVariantProduct.price;
+            const effectiveBasePrice = getProductTierPricing(currentVariantProduct).effectivePrice;
             const unitPrice = effectiveBasePrice + totalAdj;
 
             addToCartWithVariants(currentVariantProduct, selectedOptionIds, variantsSnapshot, variantSummary, unitPrice);
@@ -1824,17 +1922,15 @@
             if (existing) {
                 existing.quantity += 1;
             } else {
-                const effectiveBasePrice = (product.promo_price > 0 && product.promo_price < product.price)
-                    ? product.promo_price
-                    : product.price;
+                const tpItem = getProductTierPricing(product);
                 cart.push({
                     line_id: lineKey,
                     product_id: product.id,
                     name: product.name,
                     sku: product.sku,
-                    unit_price: effectiveBasePrice,
-                    base_price: product.price,
-                    promo_price: (product.promo_price > 0 && product.promo_price < product.price) ? product.promo_price : null,
+                    unit_price: tpItem.effectivePrice,
+                    base_price: tpItem.price,
+                    promo_price: tpItem.promoPrice,
                     unit: product.unit,
                     kind: product.kind,
                     quantity: 1,
@@ -2198,6 +2294,7 @@
             const payload = {
                 client_sale_id: clientSaleId,
                 outlet_id: POS_CONFIG.outletId,
+                price_tier_id: selectedPriceTierId,
                 shift_id: POS_CONFIG.shiftId,
                 customer_id: customerId,
                 customer_name: customerName,
@@ -2312,6 +2409,7 @@
             const payload = {
                 client_sale_id: generateUUID(),
                 outlet_id: POS_CONFIG.outletId,
+                price_tier_id: selectedPriceTierId,
                 shift_id: POS_CONFIG.shiftId,
                 customer_id: customerId,
                 customer_name: customerName,

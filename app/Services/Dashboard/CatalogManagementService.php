@@ -13,6 +13,7 @@ use App\Models\StockMovement;
 use App\Models\Unit;
 use App\Services\Catalog\OutletPricing;
 use App\Services\Catalog\ProductCodeService;
+use App\Services\Catalog\TieredPricing;
 use App\Services\Inventory\HppService;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
@@ -126,6 +127,10 @@ class CatalogManagementService
 
         if (array_key_exists('outlet_prices', $data) && is_array($data['outlet_prices'])) {
             app(OutletPricing::class)->syncProductOverrides($product, $data['outlet_prices']);
+        }
+
+        if (array_key_exists('tier_prices', $data) && is_array($data['tier_prices'])) {
+            app(TieredPricing::class)->syncProductTierPrices($product, $data['tier_prices']);
         }
 
         return $product;
@@ -269,6 +274,10 @@ class CatalogManagementService
 
         if (array_key_exists('outlet_prices', $data) && is_array($data['outlet_prices'])) {
             app(OutletPricing::class)->syncProductOverrides($product, $data['outlet_prices']);
+        }
+
+        if (array_key_exists('tier_prices', $data) && is_array($data['tier_prices'])) {
+            app(TieredPricing::class)->syncProductTierPrices($product, $data['tier_prices']);
         }
 
         return $product;

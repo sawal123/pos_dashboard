@@ -6,6 +6,7 @@
     'variantGroupOptions' => [],
     'unitOptions' => [],
     'outlets' => [],
+    'priceTiers' => [],
     'hasCloudAccess' => true,
 ])
 
@@ -748,6 +749,57 @@
                                                 >
                                                 <span>Tersedia</span>
                                             </label>
+                                        </div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                @if(count($priceTiers) > 0)
+                    <div id="catalogTierPricesSection" class="rounded-xl border border-slate-200 dark:border-slate-700/80 p-3.5 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <h3 class="text-xs font-bold text-slate-700 dark:text-slate-200">Harga per Tingkatan (GrabFood, GoFood, dll.)</h3>
+                                <p class="text-[11px] text-slate-400">Kosongkan agar otomatis mengikuti rumus markup tingkatan. Isi angka jika ingin harga khusus untuk produk ini.</p>
+                            </div>
+                            <a href="{{ route('price-tiers.index') }}" class="text-[11px] font-semibold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0">Kelola</a>
+                        </div>
+                        <div class="space-y-2">
+                            @foreach($priceTiers as $tier)
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60">
+                                    <div class="min-w-[130px]">
+                                        <div class="text-xs font-semibold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                            <span>{{ $tier['name'] }}</span>
+                                            @if(empty($tier['is_active']))
+                                                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-500">Nonaktif</span>
+                                            @endif
+                                        </div>
+                                        <div class="text-[10px] text-slate-400">
+                                            {{ $tier['markup_label'] }}
+                                            @if(($tier['rounding_unit'] ?? 0) > 0)
+                                                &bull; Bulat Rp {{ number_format($tier['rounding_unit'], 0, ',', '.') }}
+                                            @endif
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="flex flex-col">
+                                            <span class="text-[10px] font-medium text-slate-500 dark:text-slate-400 mb-0.5">
+                                                Override Manual <span class="text-indigo-500" data-tier-auto-preview="{{ $tier['id'] }}"></span>
+                                            </span>
+                                            <input
+                                                type="number"
+                                                min="0"
+                                                step="1"
+                                                name="tier_prices[{{ $tier['id'] }}]"
+                                                data-tier-price-input="{{ $tier['id'] }}"
+                                                data-tier-markup-type="{{ $tier['markup_type'] }}"
+                                                data-tier-markup-value="{{ $tier['markup_value'] }}"
+                                                data-tier-rounding-unit="{{ $tier['rounding_unit'] }}"
+                                                placeholder="Otomatis dari markup"
+                                                class="w-36 sm:w-44 h-8 px-2.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs text-slate-900 dark:text-white placeholder:text-slate-400"
+                                            >
                                         </div>
                                     </div>
                                 </div>

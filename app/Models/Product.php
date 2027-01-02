@@ -245,4 +245,14 @@ class Product extends Model
     {
         return $this->hasMany(OutletProduct::class);
     }
+
+    /**
+     * Manual per-tier price overrides (e.g. GrabFood, GoFood).
+     *
+     * @return HasMany<ProductPriceTier, $this>
+     */
+    public function tierPrices(): HasMany
+    {
+        return $this->hasMany(ProductPriceTier::class);
+    }
 }
