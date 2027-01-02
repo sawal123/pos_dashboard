@@ -76,6 +76,39 @@
                                 'yearly' => 'Tahunan',
                                 default => ucfirst((string) $payment->billing_period),
                             };
+
+                            $paymentTypeLabel = match((string) ($payment->provider_payment_type ?? '')) {
+                                'manual_admin' => 'Aktivasi / Perpanjangan Manual Admin',
+                                'qris' => 'QRIS',
+                                'bank_transfer' => 'Transfer Bank / Virtual Account',
+                                'gopay' => 'GoPay',
+                                'shopeepay' => 'ShopeePay',
+                                'credit_card' => 'Kartu Kredit / Debit',
+                                'cstore' => 'Gerai Retail (Alfamart / Indomaret)',
+                                '' => $payment->isManual() ? 'Manual Admin' : 'Midtrans Snap',
+                                default => ucwords(str_replace('_', ' ', (string) $payment->provider_payment_type)),
+                            };
+
+                            $detailPayload = [
+                                'order_id' => (string) $payment->provider_order_id,
+                                'status' => (string) $payment->status,
+                                'status_text' => $statusText,
+                                'badge_class' => $badgeClass,
+                                'is_manual' => $payment->isManual(),
+                                'provider_label' => $payment->isManual() ? 'Manual Admin' : strtoupper((string) $payment->provider),
+                                'payment_type' => $paymentTypeLabel,
+                                'plan_label' => ucfirst((string) $payment->plan),
+                                'period_label' => $periodLabel,
+                                'amount_formatted' => 'Rp '.number_format((int) $payment->amount, 0, ',', '.'),
+                                'created_at' => $payment->created_at ? $payment->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                                'paid_at' => $payment->paid_at ? $payment->paid_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                                'activated_at' => $payment->activated_at ? $payment->activated_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                                'expires_at' => $payment->expires_at ? $payment->expires_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                                'provider_transaction_id' => $payment->provider_transaction_id,
+                                'actor_name' => is_array($payment->provider_payload) ? ($payment->provider_payload['actor_name'] ?? null) : null,
+                                'note' => $payment->manualNote(),
+                                'redirect_url' => $isPending ? $payment->redirect_url : null,
+                            ];
                         @endphp
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                             {{-- Order ID & Date --}}
@@ -128,8 +161,8 @@
 
                             {{-- Actions --}}
                             <td class="py-3 px-3 text-right">
-                                @if($isPending)
-                                    <div class="inline-flex items-center gap-1.5 justify-end">
+                                <div class="inline-flex items-center gap-1.5 justify-end">
+                                    @if($isPending)
                                         @if(!empty($payment->redirect_url))
                                             <a
                                                 href="{{ $payment->redirect_url }}"
@@ -174,10 +207,17 @@
                                                 Batalkan
                                             </button>
                                         </form>
-                                    </div>
-                                @else
-                                    <span class="text-slate-400 text-xs">-</span>
-                                @endif
+                                    @endif
+                                    <button
+                                        type="button"
+                                        data-open-sub-payment-detail='@json($detailPayload)'
+                                        class="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
+                                        title="Lihat detail transaksi"
+                                    >
+                                        <i data-lucide="eye" class="w-3 h-3 text-indigo-500"></i>
+                                        <span>Detail</span>
+                                    </button>
+                                </div>
                             </td>
                         </tr>
                     @endforeach
@@ -211,6 +251,37 @@
                         'yearly' => 'Tahunan',
                         default => ucfirst((string) $payment->billing_period),
                     };
+                    $paymentTypeLabel = match((string) ($payment->provider_payment_type ?? '')) {
+                        'manual_admin' => 'Aktivasi / Perpanjangan Manual Admin',
+                        'qris' => 'QRIS',
+                        'bank_transfer' => 'Transfer Bank / Virtual Account',
+                        'gopay' => 'GoPay',
+                        'shopeepay' => 'ShopeePay',
+                        'credit_card' => 'Kartu Kredit / Debit',
+                        'cstore' => 'Gerai Retail (Alfamart / Indomaret)',
+                        '' => $payment->isManual() ? 'Manual Admin' : 'Midtrans Snap',
+                        default => ucwords(str_replace('_', ' ', (string) $payment->provider_payment_type)),
+                    };
+                    $mobileDetailPayload = [
+                        'order_id' => (string) $payment->provider_order_id,
+                        'status' => (string) $payment->status,
+                        'status_text' => $statusText,
+                        'badge_class' => $badgeClass,
+                        'is_manual' => $payment->isManual(),
+                        'provider_label' => $payment->isManual() ? 'Manual Admin' : strtoupper((string) $payment->provider),
+                        'payment_type' => $paymentTypeLabel,
+                        'plan_label' => ucfirst((string) $payment->plan),
+                        'period_label' => $periodLabel,
+                        'amount_formatted' => 'Rp '.number_format((int) $payment->amount, 0, ',', '.'),
+                        'created_at' => $payment->created_at ? $payment->created_at->translatedFormat('d M Y, H:i').' WIB' : '-',
+                        'paid_at' => $payment->paid_at ? $payment->paid_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                        'activated_at' => $payment->activated_at ? $payment->activated_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                        'expires_at' => $payment->expires_at ? $payment->expires_at->translatedFormat('d M Y, H:i').' WIB' : null,
+                        'provider_transaction_id' => $payment->provider_transaction_id,
+                        'actor_name' => is_array($payment->provider_payload) ? ($payment->provider_payload['actor_name'] ?? null) : null,
+                        'note' => $payment->manualNote(),
+                        'redirect_url' => $isPending ? $payment->redirect_url : null,
+                    ];
                 @endphp
                 <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
@@ -288,6 +359,17 @@
                             </form>
                         </div>
                     @endif
+
+                    <div class="pt-1">
+                        <button
+                            type="button"
+                            data-open-sub-payment-detail='@json($mobileDetailPayload)'
+                            class="w-full py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-semibold text-xs inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        >
+                            <i data-lucide="eye" class="w-3.5 h-3.5 text-indigo-500"></i>
+                            <span>Lihat Detail Transaksi</span>
+                        </button>
+                    </div>
                 </div>
             @endforeach
         </div>
@@ -298,6 +380,201 @@
                 {{ $payments->links() }}
             </div>
         @endif
+
+        {{-- Detail Transaksi Langganan Modal --}}
+        <div
+            id="subPaymentDetailModal"
+            class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/70 backdrop-blur-xs p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="subPaymentDetailTitle"
+        >
+            <div class="w-full max-w-md rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+                <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200/80 dark:border-slate-800">
+                    <div>
+                        <h3 id="subPaymentDetailTitle" class="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+                            <i data-lucide="receipt" class="w-4 h-4 text-indigo-500"></i>
+                            <span>Detail Transaksi Langganan</span>
+                        </h3>
+                        <p class="text-[11px] text-slate-400 mt-0.5">Informasi lengkap tagihan &amp; aktivasi paket</p>
+                    </div>
+                    <button
+                        type="button"
+                        data-close-sub-payment-detail
+                        class="p-1.5 rounded-xl text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                        aria-label="Tutup modal"
+                    >
+                        <i data-lucide="x" class="w-4 h-4"></i>
+                    </button>
+                </div>
+
+                <div class="p-5 space-y-4 text-xs">
+                    {{-- Highlight Total & Status --}}
+                    <div class="rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/70 dark:border-slate-700/60 p-4 flex items-center justify-between gap-3">
+                        <div>
+                            <p class="text-[11px] text-slate-500 dark:text-slate-400">Total Pembayaran</p>
+                            <p id="subDetailAmount" class="text-xl font-black text-slate-900 dark:text-white tabular-nums mt-0.5">Rp 0</p>
+                        </div>
+                        <span id="subDetailStatusBadge" class="inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border"></span>
+                    </div>
+
+                    {{-- Key-Value Details --}}
+                    <dl class="divide-y divide-slate-100 dark:divide-slate-800 text-xs">
+                        <div class="py-2.5 flex items-start justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400 shrink-0">Order ID</dt>
+                            <dd class="text-right font-mono font-semibold text-slate-900 dark:text-white break-all flex items-center justify-end gap-1.5">
+                                <span id="subDetailOrderId">-</span>
+                                <button
+                                    type="button"
+                                    id="subDetailCopyOrderBtn"
+                                    class="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-indigo-500 cursor-pointer shrink-0"
+                                    title="Salin Order ID"
+                                >
+                                    <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                                </button>
+                            </dd>
+                        </div>
+                        <div class="py-2.5 flex items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Paket &amp; Periode</dt>
+                            <dd id="subDetailPlanPeriod" class="font-bold text-slate-900 dark:text-white text-right">-</dd>
+                        </div>
+                        <div class="py-2.5 flex items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Sumber / Metode</dt>
+                            <dd id="subDetailMethod" class="font-semibold text-slate-800 dark:text-slate-200 text-right">-</dd>
+                        </div>
+                        <div class="py-2.5 flex items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Dibuat</dt>
+                            <dd id="subDetailCreatedAt" class="text-slate-700 dark:text-slate-300 text-right">-</dd>
+                        </div>
+                        <div id="subDetailPaidAtRow" class="py-2.5 hidden items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Dibayar</dt>
+                            <dd id="subDetailPaidAt" class="text-emerald-600 dark:text-emerald-400 font-semibold text-right">-</dd>
+                        </div>
+                        <div id="subDetailExpiresAtRow" class="py-2.5 hidden items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Aktif Sampai</dt>
+                            <dd id="subDetailExpiresAt" class="text-slate-700 dark:text-slate-300 font-semibold text-right">-</dd>
+                        </div>
+                        <div id="subDetailTxIdRow" class="py-2.5 hidden items-start justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400 shrink-0">ID Transaksi Gateway</dt>
+                            <dd id="subDetailTxId" class="font-mono text-[11px] text-slate-600 dark:text-slate-300 break-all text-right">-</dd>
+                        </div>
+                        <div id="subDetailActorRow" class="py-2.5 hidden items-center justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400">Diproses Oleh</dt>
+                            <dd id="subDetailActor" class="text-slate-700 dark:text-slate-300 font-semibold text-right">-</dd>
+                        </div>
+                        <div id="subDetailNoteRow" class="py-2.5 hidden items-start justify-between gap-3">
+                            <dt class="text-slate-500 dark:text-slate-400 shrink-0">Catatan</dt>
+                            <dd id="subDetailNote" class="text-slate-700 dark:text-slate-300 text-right">-</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <div class="px-5 py-3.5 border-t border-slate-100 dark:border-slate-800 flex items-center justify-end gap-2 bg-slate-50/50 dark:bg-slate-950/30">
+                    <a
+                        id="subDetailPayLink"
+                        href="#"
+                        target="_blank"
+                        class="hidden px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs"
+                    >
+                        Lanjutkan Pembayaran
+                    </a>
+                    <button
+                        type="button"
+                        data-close-sub-payment-detail
+                        class="px-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold cursor-pointer"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            (function () {
+                const modal = document.getElementById('subPaymentDetailModal');
+                if (!modal || modal.dataset.bound === 'true') return;
+                modal.dataset.bound = 'true';
+
+                let currentOrderId = '';
+
+                function setRow(rowId, valId, value) {
+                    const row = document.getElementById(rowId);
+                    const el = document.getElementById(valId);
+                    if (!row || !el) return;
+                    if (value) {
+                        el.textContent = value;
+                        row.classList.remove('hidden');
+                        row.classList.add('flex');
+                    } else {
+                        row.classList.add('hidden');
+                        row.classList.remove('flex');
+                    }
+                }
+
+                function openModal(data) {
+                    currentOrderId = data.order_id || '';
+                    document.getElementById('subDetailAmount').textContent = data.amount_formatted || 'Rp 0';
+                    document.getElementById('subDetailOrderId').textContent = data.order_id || '-';
+                    document.getElementById('subDetailPlanPeriod').textContent = (data.plan_label || '-') + ' — ' + (data.period_label || '-');
+                    document.getElementById('subDetailMethod').textContent = (data.provider_label || '-') + (data.payment_type ? ' (' + data.payment_type + ')' : '');
+                    document.getElementById('subDetailCreatedAt').textContent = data.created_at || '-';
+
+                    const badge = document.getElementById('subDetailStatusBadge');
+                    if (badge) {
+                        badge.textContent = data.status_text || data.status || '-';
+                        badge.className = 'inline-flex items-center px-2.5 py-1 rounded-lg text-[11px] font-bold border ' + (data.badge_class || '');
+                    }
+
+                    setRow('subDetailPaidAtRow', 'subDetailPaidAt', data.paid_at);
+                    setRow('subDetailExpiresAtRow', 'subDetailExpiresAt', data.expires_at);
+                    setRow('subDetailTxIdRow', 'subDetailTxId', data.provider_transaction_id);
+                    setRow('subDetailActorRow', 'subDetailActor', data.is_manual ? data.actor_name : null);
+                    setRow('subDetailNoteRow', 'subDetailNote', data.note);
+
+                    const payLink = document.getElementById('subDetailPayLink');
+                    if (payLink) {
+                        if (data.redirect_url) {
+                            payLink.href = data.redirect_url;
+                            payLink.classList.remove('hidden');
+                        } else {
+                            payLink.classList.add('hidden');
+                        }
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.classList.add('flex');
+                }
+
+                function closeModal() {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                }
+
+                document.addEventListener('click', (e) => {
+                    const btn = e.target.closest('[data-open-sub-payment-detail]');
+                    if (btn) {
+                        try {
+                            openModal(JSON.parse(btn.getAttribute('data-open-sub-payment-detail') || '{}'));
+                        } catch (err) {}
+                        return;
+                    }
+                    if (e.target.closest('[data-close-sub-payment-detail]') || e.target === modal) {
+                        closeModal();
+                    }
+                });
+
+                document.addEventListener('keydown', (e) => {
+                    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+                        closeModal();
+                    }
+                });
+
+                document.getElementById('subDetailCopyOrderBtn')?.addEventListener('click', () => {
+                    if (!currentOrderId || !navigator.clipboard) return;
+                    navigator.clipboard.writeText(currentOrderId).catch(() => {});
+                });
+            })();
+        </script>
     @endif
 </section>
 
