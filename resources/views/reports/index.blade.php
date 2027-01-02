@@ -53,6 +53,40 @@
 
                 {{-- Section 3: Per-promo performance (PROMO-D01) --}}
                 <x-reports.promo-breakdown :breakdown="$promoSummary ?? []" />
+
+                {{-- Section 4: Per-price-tier / sales channel breakdown --}}
+                @if(!empty($priceTierBreakdown) && count($priceTierBreakdown) > 0)
+                    <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                                    <i data-lucide="layers" class="w-4 h-4 text-indigo-500"></i>
+                                    <span>Penjualan per Tingkatan Harga</span>
+                                </h2>
+                                <p class="text-xs text-slate-500 dark:text-slate-400">Perbandingan omzet antara Outlet (Master) dan channel lain.</p>
+                            </div>
+                        </div>
+                        <div class="space-y-3">
+                            @foreach($priceTierBreakdown as $row)
+                                <div class="space-y-1">
+                                    <div class="flex items-center justify-between text-xs">
+                                        <span class="font-semibold text-slate-800 dark:text-slate-200">
+                                            {{ $row['name'] }}
+                                            <span class="text-slate-400 font-normal">({{ number_format($row['count'], 0, ',', '.') }} trx)</span>
+                                        </span>
+                                        <span class="font-bold text-slate-900 dark:text-white">
+                                            Rp {{ number_format($row['total'], 0, ',', '.') }}
+                                            <span class="text-slate-400 font-normal text-[11px]">({{ $row['percentage'] }}%)</span>
+                                        </span>
+                                    </div>
+                                    <div class="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+                                        <div class="h-full rounded-full {{ $row['name'] === 'Outlet' ? 'bg-emerald-500' : 'bg-indigo-500' }}" style="width: {{ min(100, max(2, $row['percentage'])) }}%"></div>
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
             </div>
         @endif
 

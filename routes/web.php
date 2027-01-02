@@ -16,6 +16,7 @@ use App\Http\Controllers\Dashboard\LaundryOrdersController;
 use App\Http\Controllers\Dashboard\OutletsController;
 use App\Http\Controllers\Dashboard\PaymentMethodsController;
 use App\Http\Controllers\Dashboard\PosController;
+use App\Http\Controllers\Dashboard\PriceTiersController;
 use App\Http\Controllers\Dashboard\ProductsController;
 use App\Http\Controllers\Dashboard\PromosController;
 use App\Http\Controllers\Dashboard\ReportExportController;
@@ -560,6 +561,26 @@ Route::middleware(['auth', 'verified', ShareDashboardBusinessContext::class])->g
         ->whereNumber('paymentMethod')
         ->middleware(['business.permission:'.BusinessPermission::BUSINESS_SETTINGS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
         ->name('payment-methods.destroy');
+
+    // PRICE-TIERS — business-level tiered pricing / sales channels (GrabFood, GoFood, Grosir, etc.)
+    Route::get('price-tiers', [PriceTiersController::class, 'index'])
+        ->middleware(['business.permission:'.BusinessPermission::PRODUCTS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
+        ->name('price-tiers.index');
+    Route::post('price-tiers', [PriceTiersController::class, 'store'])
+        ->middleware(['business.permission:'.BusinessPermission::PRODUCTS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
+        ->name('price-tiers.store');
+    Route::patch('price-tiers/{priceTier}', [PriceTiersController::class, 'update'])
+        ->whereNumber('priceTier')
+        ->middleware(['business.permission:'.BusinessPermission::PRODUCTS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
+        ->name('price-tiers.update');
+    Route::patch('price-tiers/{priceTier}/toggle', [PriceTiersController::class, 'toggleActive'])
+        ->whereNumber('priceTier')
+        ->middleware(['business.permission:'.BusinessPermission::PRODUCTS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
+        ->name('price-tiers.toggle');
+    Route::delete('price-tiers/{priceTier}', [PriceTiersController::class, 'destroy'])
+        ->whereNumber('priceTier')
+        ->middleware(['business.permission:'.BusinessPermission::PRODUCTS_MANAGE, 'premium.access:'.PremiumPolicy::CAPABILITY_WEB_DASHBOARD])
+        ->name('price-tiers.destroy');
 
     // Legacy / alias table routes for backward compatibility
     Route::patch('business-settings/tables-toggle', [DiningTablesController::class, 'updateToggle'])

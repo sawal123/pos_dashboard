@@ -4,6 +4,7 @@ namespace App\Services\Dashboard;
 
 use App\Models\Business;
 use App\Models\Category;
+use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\SaleItem;
 use App\Models\Unit;
@@ -188,6 +189,26 @@ class DashboardProductsData
             ->values()
             ->all();
 
+        $priceTiers = PriceTier::query()
+            ->where('business_id', $business->id)
+            ->where('status', PriceTier::STATUS_ACTIVE)
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (PriceTier $t) => [
+                'id' => (int) $t->id,
+                'name' => (string) $t->name,
+                'code' => $t->code,
+                'markup_type' => (string) $t->markup_type,
+                'markup_value' => (float) $t->markup_value,
+                'rounding_unit' => (int) $t->rounding_unit,
+                'markup_label' => $t->markupLabel(),
+                'is_active' => (bool) $t->is_active,
+            ])
+            ->values()
+            ->all();
+
         return [
             'summary' => $summary,
             'tabCounts' => $tabCounts,
@@ -200,6 +221,7 @@ class DashboardProductsData
             'variantGroupOptions' => $variantGroupOptions,
             'unitOptions' => $unitOptions,
             'outlets' => $outlets,
+            'priceTiers' => $priceTiers,
             'hasCloudAccess' => $business->hasCloudAccess(),
             'isGrosir' => $business->normalizedBusinessType() === 'grosir',
             'is_grosir' => $business->normalizedBusinessType() === 'grosir',
@@ -220,7 +242,7 @@ class DashboardProductsData
             ->where('status', '!=', 'deleted')
             ->where('kind', 'product')
             ->where('is_sellable', true)
-            ->with(['category', 'recipeItems.componentProduct', 'variantGroups', 'outletOverrides']);
+            ->with(['category', 'recipeItems.componentProduct', 'variantGroups', 'outletOverrides', 'tierPrices']);
 
         $hasAnyData = (clone $baseQuery)->exists();
 
@@ -355,7 +377,7 @@ class DashboardProductsData
             ->where('business_id', $business->id)
             ->where('status', '!=', 'deleted')
             ->where('kind', 'service')
-            ->with(['category', 'outletOverrides']);
+            ->with(['category', 'outletOverrides', 'tierPrices']);
 
         $hasAnyData = (clone $baseQuery)->exists();
 
@@ -535,6 +557,11 @@ class DashboardProductsData
                     ],
                 ])->all()
                 : [],
+            'tier_prices' => $product->relationLoaded('tierPrices')
+                ? $product->tierPrices->mapWithKeys(fn ($tp) => [
+                    $tp->price_tier_id => (int) $tp->price,
+                ])->all()
+                : [],
 
             'stock' => (string) $product->stock,
             'sold_quantity' => $soldQuantity,
@@ -584,6 +611,11 @@ class DashboardProductsData
                         'promo_price' => $o->promo_price !== null ? (int) $o->promo_price : null,
                         'is_available' => (bool) $o->is_available,
                     ],
+                ])->all()
+                : [],
+            'tier_prices' => $service->relationLoaded('tierPrices')
+                ? $service->tierPrices->mapWithKeys(fn ($tp) => [
+                    $tp->price_tier_id => (int) $tp->price,
                 ])->all()
                 : [],
 

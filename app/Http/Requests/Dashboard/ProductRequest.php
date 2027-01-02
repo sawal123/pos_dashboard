@@ -119,6 +119,8 @@ class ProductRequest extends FormRequest
             'outlet_prices.*.price' => ['nullable', 'integer', 'min:0'],
             'outlet_prices.*.promo_price' => ['nullable', 'integer', 'min:0'],
             'outlet_prices.*.is_available' => ['nullable', 'boolean'],
+            'tier_prices' => ['nullable', 'array'],
+            'tier_prices.*' => ['nullable', 'integer', 'min:0'],
         ];
 
         if ($business && ! $business->hasCloudAccess()) {

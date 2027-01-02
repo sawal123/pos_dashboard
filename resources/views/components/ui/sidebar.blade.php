@@ -257,6 +257,14 @@
                         :locked="$isCashier && !$can($P::BUSINESS_SETTINGS_MANAGE)"
                     />
                 @endif
+                @if($can($P::PRODUCTS_MANAGE) || $isCashier)
+                    <x-ui.sidebar-item
+                        icon="layers"
+                        label="Tingkatan Harga"
+                        route="price-tiers.index"
+                        :locked="$isCashier && !$can($P::PRODUCTS_MANAGE)"
+                    />
+                @endif
                 @if($can($P::USERS_VIEW) || $isCashier)
                     <x-ui.sidebar-item
                         icon="user-cog"

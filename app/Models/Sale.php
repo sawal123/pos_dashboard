@@ -14,6 +14,8 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $business_id
  * @property int $outlet_id
+ * @property int|null $price_tier_id
+ * @property string|null $price_tier_name
  * @property int|null $customer_id
  * @property int|null $shift_id
  * @property string $transaction_number
@@ -43,12 +45,13 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  * @property-read Business|null $business
  * @property-read Outlet|null $outlet
+ * @property-read PriceTier|null $priceTier
  * @property-read Customer|null $customer
  * @property-read Shift|null $shift
  * @property-read Collection<int, SaleItem> $items
  * @property-read Collection<int, SalePromotion> $promotions
  */
-#[Fillable(['business_id', 'outlet_id', 'customer_id', 'table_number', 'shift_id', 'transaction_number', 'status', 'subtotal', 'discount_amount', 'promo_sync_id', 'tax_amount', 'total_amount', 'payment_method', 'payment_status', 'paid_at', 'cash_received', 'change_amount', 'gross_profit', 'order_status', 'estimated_completed_at', 'note', 'customer_snapshot', 'business_snapshot', 'sold_at'])]
+#[Fillable(['business_id', 'outlet_id', 'price_tier_id', 'price_tier_name', 'customer_id', 'table_number', 'shift_id', 'transaction_number', 'status', 'subtotal', 'discount_amount', 'promo_sync_id', 'tax_amount', 'total_amount', 'payment_method', 'payment_status', 'paid_at', 'cash_received', 'change_amount', 'gross_profit', 'order_status', 'estimated_completed_at', 'note', 'customer_snapshot', 'business_snapshot', 'sold_at'])]
 class Sale extends Model
 {
     use HasSyncMetadata;
@@ -107,6 +110,16 @@ class Sale extends Model
     public function outlet(): BelongsTo
     {
         return $this->belongsTo(Outlet::class);
+    }
+
+    /**
+     * The pricing tier / sales channel used for the sale (null = Outlet master).
+     *
+     * @return BelongsTo<PriceTier, $this>
+     */
+    public function priceTier(): BelongsTo
+    {
+        return $this->belongsTo(PriceTier::class);
     }
 
     /**

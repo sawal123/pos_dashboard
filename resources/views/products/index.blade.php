@@ -304,6 +304,7 @@
                 :variant-group-options="$variantGroupOptions ?? []"
                 :unit-options="$unitOptions ?? []"
                 :outlets="$outlets ?? []"
+                :price-tiers="$priceTiers ?? []"
                 :has-cloud-access="$hasCloudAccess ?? false"
             />
 
@@ -893,9 +894,40 @@
                     return 'Rp ' + Math.round(num).toLocaleString('id-ID');
                 };
 
+                const updateTierAutoPreviews = () => {
+                    const form = productForm();
+                    if (!form) return;
+                    const priceInput = form.elements.namedItem('price');
+                    const basePrice = Math.max(0, parseInt(priceInput?.value || '0', 10) || 0);
+                    document.querySelectorAll('[data-tier-price-input]').forEach((inp) => {
+                        const tid = inp.getAttribute('data-tier-price-input');
+                        const type = inp.getAttribute('data-tier-markup-type') || 'none';
+                        const val = parseFloat(inp.getAttribute('data-tier-markup-value') || '0') || 0;
+                        const roundUnit = parseInt(inp.getAttribute('data-tier-rounding-unit') || '0', 10) || 0;
+                        let autoPrice = basePrice;
+                        if (type === 'percent') {
+                            autoPrice = basePrice * (1 + val / 100);
+                        } else if (type === 'fixed') {
+                            autoPrice = basePrice + val;
+                        }
+                        autoPrice = Math.round(autoPrice);
+                        if (roundUnit > 0) {
+                            autoPrice = Math.round(autoPrice / roundUnit) * roundUnit;
+                        }
+                        autoPrice = Math.max(0, autoPrice);
+                        const formatted = 'Rp ' + autoPrice.toLocaleString('id-ID');
+                        inp.placeholder = 'Auto: ' + formatted;
+                        const badge = document.querySelector('[data-tier-auto-preview="' + tid + '"]');
+                        if (badge) {
+                            badge.textContent = '(Auto: ' + formatted + ')';
+                        }
+                    });
+                };
+
                 const updateLiveCalculations = () => {
                     const form = productForm();
                     if (!form) return;
+                    updateTierAutoPreviews();
 
                     const priceInput = form.elements.namedItem('price');
                     const costInput = form.elements.namedItem('cost');
@@ -1480,9 +1512,13 @@
                         applySupplyMode(isSupply, isSupply);
                         const outletSection = document.getElementById('catalogOutletPricesSection');
                         if (outletSection) outletSection.classList.toggle('hidden', isSupply);
+                        const tierSection = document.getElementById('catalogTierPricesSection');
+                        if (tierSection) tierSection.classList.toggle('hidden', isSupply);
                         document.querySelectorAll('[data-outlet-price-input]').forEach((inp) => { inp.value = ''; });
                         document.querySelectorAll('[data-outlet-promo-price-input]').forEach((inp) => { inp.value = ''; });
                         document.querySelectorAll('[data-outlet-available-input]').forEach((cb) => { cb.checked = true; });
+                        document.querySelectorAll('[data-tier-price-input]').forEach((inp) => { inp.value = ''; });
+                        updateTierAutoPreviews();
                         showProductForm(form);
                         if (kind === 'service') {
                             setHeading('Tambah', 'Layanan');
@@ -1551,6 +1587,17 @@
                         const row = outletPrices[oid];
                         cb.checked = !row || row.is_available !== false;
                     });
+
+                    const tierPrices = raw.tier_prices || {};
+                    const tierSection = document.getElementById('catalogTierPricesSection');
+                    const isSupplyItem = kind !== 'service' && (raw.is_sellable === false || raw.is_sellable === 0);
+                    if (tierSection) tierSection.classList.toggle('hidden', isSupplyItem);
+                    document.querySelectorAll('[data-tier-price-input]').forEach((inp) => {
+                        const tid = inp.getAttribute('data-tier-price-input');
+                        const val = tierPrices[tid];
+                        inp.value = val !== null && val !== undefined ? val : '';
+                    });
+                    updateTierAutoPreviews();
 
                     if (kind === 'service') {
                         setValue(form, 'pricing_unit', raw.pricing_unit || '');

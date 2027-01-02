@@ -70,6 +70,7 @@ class SyncSequence
 
             $tables = [
                 'categories',
+                'price_tiers',
                 'products',
                 'variant_groups',
                 'variant_options',

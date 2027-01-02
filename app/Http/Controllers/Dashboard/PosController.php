@@ -268,6 +268,11 @@ class PosController extends Controller
                 'integer',
                 Rule::exists('customers', 'id')->where(fn ($q) => $q->where('business_id', $business->id)),
             ],
+            'price_tier_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('price_tiers', 'id')->where(fn ($q) => $q->where('business_id', $business->id)->where('status', 'active')->where('is_active', true)),
+            ],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'table_number' => ['nullable', 'string', 'max:50'],
             'subtotal' => ['required', 'integer', 'min:0'],
@@ -328,6 +333,11 @@ class PosController extends Controller
                 'integer',
                 Rule::exists('customers', 'id')->where(fn ($q) => $q->where('business_id', $business->id)),
             ],
+            'price_tier_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('price_tiers', 'id')->where(fn ($q) => $q->where('business_id', $business->id)->where('status', 'active')->where('is_active', true)),
+            ],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'table_number' => ['nullable', 'string', 'max:50'],
             'payment_method' => ['required', 'string', 'max:50'],
@@ -375,6 +385,8 @@ class PosController extends Controller
             'sale' => [
                 'id' => $sale->id,
                 'sync_id' => $sale->sync_id,
+                'price_tier_id' => $sale->price_tier_id,
+                'price_tier_name' => $sale->price_tier_name,
                 'transaction_number' => $sale->transaction_number,
                 'sold_at' => $sale->sold_at->copy()->setTimezone(config('app.timezone', 'Asia/Jakarta'))->format('d/m/Y H:i:s'),
                 'subtotal' => (int) $sale->subtotal,

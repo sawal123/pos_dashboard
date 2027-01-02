@@ -72,10 +72,17 @@
 
                         {{-- Outlet --}}
                         <td class="py-3.5 px-4 whitespace-nowrap">
-                            <span class="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
-                                <i data-lucide="store" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                                <span>{{ $trx['outlet_name'] }}</span>
-                            </span>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="inline-flex items-center gap-1 text-slate-700 dark:text-slate-300">
+                                    <i data-lucide="store" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                                    <span>{{ $trx['outlet_name'] }}</span>
+                                </span>
+                                @if(!empty($trx['price_tier_name']) && $trx['price_tier_name'] !== 'Outlet')
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200/80 dark:border-indigo-800">
+                                        {{ $trx['price_tier_name'] }}
+                                    </span>
+                                @endif
+                            </div>
                         </td>
 
                         {{-- Pelanggan --}}

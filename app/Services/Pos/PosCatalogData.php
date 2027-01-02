@@ -8,10 +8,12 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\DiningTable;
 use App\Models\Outlet;
+use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\Shift;
 use App\Services\Catalog\OutletPricing;
+use App\Services\Catalog\TieredPricing;
 use App\Services\Payment\PaymentMethodService;
 use Illuminate\Support\Carbon;
 
@@ -20,6 +22,7 @@ class PosCatalogData
     public function __construct(
         protected PosShiftService $shiftService,
         protected OutletPricing $outletPricing = new OutletPricing,
+        protected TieredPricing $tieredPricing = new TieredPricing,
     ) {}
 
     /**
@@ -73,6 +76,8 @@ class PosCatalogData
             ->orderBy('name')
             ->get(['id', 'name']);
 
+        $activePriceTiers = $this->tieredPricing->activeTiersForBusiness($business->id);
+
         $products = Product::query()
             ->where('business_id', $business->id)
             ->where('status', 'active')
@@ -80,6 +85,7 @@ class PosCatalogData
             ->with([
                 'category:id,name',
                 'outletOverrides' => fn ($q) => $q->where('outlet_id', $activeOutlet->id),
+                'tierPrices',
                 'variantGroups' => fn ($q) => $q->where('status', 'active')->with(['activeOptions.ingredientProduct'])->orderBy('sort_order'),
             ])
             ->orderBy('name')
@@ -102,7 +108,7 @@ class PosCatalogData
             ->filter(function (Product $product) use ($activeOutlet): bool {
                 return $this->outletPricing->forProduct($product, $activeOutlet)['is_available'];
             })
-            ->map(function (Product $product) use ($activeOutlet): array {
+            ->map(function (Product $product) use ($activeOutlet, $activePriceTiers): array {
                 $pricing = $this->outletPricing->forProduct($product, $activeOutlet);
                 $price = $pricing['price'];
                 $promoPrice = $pricing['promo_price'];
@@ -110,6 +116,11 @@ class PosCatalogData
                 $discountPercent = ($effectivePrice < $price && $price > 0)
                     ? (int) round((($price - $effectivePrice) / $price) * 100)
                     : 0;
+
+                $tierPricesMap = [];
+                foreach ($this->tieredPricing->allTiersForProduct($product, $activeOutlet, $activePriceTiers) as $tp) {
+                    $tierPricesMap[$tp['price_tier_id']] = $tp['price'];
+                }
 
                 $hasVariants = $product->relationLoaded('variantGroups') && $product->variantGroups->isNotEmpty();
                 $variantGroups = $hasVariants
@@ -144,6 +155,7 @@ class PosCatalogData
                     'promo_price' => $promoPrice,
                     'discount_percent' => $discountPercent,
                     'effective_price' => $effectivePrice,
+                    'tier_prices' => $tierPricesMap,
                     'cost' => (float) $product->cost,
                     'stock' => (float) $product->stock,
                     'min_stock' => (float) $product->min_stock,
@@ -251,12 +263,20 @@ class PosCatalogData
             ->values()
             ->all();
 
+        $priceTiers = $activePriceTiers->map(fn (PriceTier $t) => [
+            'id' => (int) $t->id,
+            'name' => (string) $t->name,
+            'code' => $t->code,
+            'markup_label' => $t->markupLabel(),
+        ])->values()->all();
+
         return [
             'business' => $business,
             'isGrosir' => $business->normalizedBusinessType() === 'grosir',
             'tableManagementEnabled' => (bool) $business->table_management_enabled,
             'diningTables' => $diningTables,
             'paymentMethods' => $paymentMethods,
+            'priceTiers' => $priceTiers,
             'outlets' => $outlets,
             'activeOutlet' => $activeOutlet,
             'currentShift' => $currentShift,

@@ -8,6 +8,7 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\Device;
 use App\Models\Expense;
+use App\Models\PriceTier;
 use App\Models\Product;
 use App\Models\Promo;
 use App\Models\PromoTarget;
@@ -22,6 +23,7 @@ use App\Models\VariantGroup;
 use App\Models\VariantOption;
 use App\Services\Catalog\OutletPricing;
 use App\Services\Catalog\ProductCodeService;
+use App\Services\Catalog\TieredPricing;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -86,6 +88,7 @@ class SyncPushService
         try {
             DB::transaction(function () use ($business, $outletId, $device, $requestId, $changes, $cashierSafe): void {
                 $this->processCategories($business, $changes['categories'] ?? []);
+                $this->processPriceTiers($business, $changes['price_tiers'] ?? []);
                 $this->processVariantGroups($business, $changes['variant_groups'] ?? []);
                 $this->processProducts($business, $outletId, $changes['products'] ?? []);
                 $this->processCustomers($business, $changes['customers'] ?? []);
@@ -235,6 +238,56 @@ class SyncPushService
                 $category->business_id = $business->id;
                 $category->sync_id = $syncId;
                 $category->save();
+            }
+        }
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $items
+     */
+    protected function processPriceTiers(Business $business, array $items): void
+    {
+        foreach ($items as $item) {
+            $syncId = (string) $item['sync_id'];
+            $baseVersion = isset($item['base_sync_version']) ? (int) $item['base_sync_version'] : null;
+
+            $record = PriceTier::where('business_id', $business->id)
+                ->where('sync_id', $syncId)
+                ->lockForUpdate()
+                ->first();
+
+            $markupType = (string) ($item['markup_type'] ?? PriceTier::MARKUP_NONE);
+            $markupValue = $markupType === PriceTier::MARKUP_NONE
+                ? '0.00'
+                : number_format((float) ($item['markup_value'] ?? 0), 2, '.', '');
+
+            $attributes = [
+                'name' => trim((string) $item['name']),
+                'code' => isset($item['code']) && $item['code'] !== '' ? (string) $item['code'] : null,
+                'markup_type' => $markupType,
+                'markup_value' => $markupValue,
+                'rounding_unit' => (int) ($item['rounding_unit'] ?? 0),
+                'is_active' => array_key_exists('is_active', $item) ? (bool) $item['is_active'] : true,
+                'sort_order' => (int) ($item['sort_order'] ?? 0),
+                'status' => (string) ($item['status'] ?? PriceTier::STATUS_ACTIVE),
+            ];
+
+            if ($record instanceof PriceTier) {
+                if ($this->attributesMatch($record, $attributes)) {
+                    continue;
+                }
+
+                $this->validateConcurrency('price_tiers', $record, $syncId, $baseVersion);
+
+                $record->fill($attributes);
+                $record->save();
+            } else {
+                $this->validateConcurrency('price_tiers', null, $syncId, $baseVersion);
+
+                $tier = new PriceTier($attributes);
+                $tier->business_id = $business->id;
+                $tier->sync_id = $syncId;
+                $tier->save();
             }
         }
     }
@@ -466,6 +519,31 @@ class SyncPushService
                     ->all();
                 $targetProduct->variantGroups()->sync($vgIds);
             }
+
+            if (array_key_exists('tier_prices', $item) && is_array($item['tier_prices'])) {
+                $syncIds = array_values(array_unique(array_filter(array_map(
+                    static fn ($tp) => is_array($tp) ? (string) ($tp['price_tier_sync_id'] ?? '') : '',
+                    $item['tier_prices']
+                ))));
+                if ($syncIds !== []) {
+                    $tierMap = PriceTier::where('business_id', $business->id)
+                        ->whereIn('sync_id', $syncIds)
+                        ->pluck('id', 'sync_id');
+                    $byTierId = [];
+                    foreach ($item['tier_prices'] as $tp) {
+                        if (! is_array($tp)) {
+                            continue;
+                        }
+                        $tSyncId = (string) ($tp['price_tier_sync_id'] ?? '');
+                        if (isset($tierMap[$tSyncId])) {
+                            $byTierId[(int) $tierMap[$tSyncId]] = $tp['price'] ?? null;
+                        }
+                    }
+                    if ($byTierId !== []) {
+                        app(TieredPricing::class)->syncProductTierPrices($targetProduct, $byTierId);
+                    }
+                }
+            }
         }
     }
 
@@ -607,9 +685,26 @@ class SyncPushService
                 ? 'completed'
                 : (in_array(strtolower($rawStatus), ['cancelled', 'canceled', 'batal', 'dibatalkan'], true) ? 'cancelled' : $rawStatus);
 
+            $priceTierId = null;
+            $priceTierName = isset($item['price_tier_name']) && trim((string) $item['price_tier_name']) !== ''
+                ? trim((string) $item['price_tier_name'])
+                : null;
+            if (! empty($item['price_tier_sync_id'])) {
+                /** @var PriceTier|null $resolvedTier */
+                $resolvedTier = PriceTier::where('business_id', $business->id)
+                    ->where('sync_id', (string) $item['price_tier_sync_id'])
+                    ->first();
+                if ($resolvedTier instanceof PriceTier) {
+                    $priceTierId = (int) $resolvedTier->id;
+                    $priceTierName = $priceTierName ?? (string) $resolvedTier->name;
+                }
+            }
+
             $attributes = array_merge([
                 'customer_id' => $customerId,
                 'shift_id' => $shiftId,
+                'price_tier_id' => $priceTierId,
+                'price_tier_name' => $priceTierName,
                 'transaction_number' => (string) $item['transaction_number'],
                 'status' => $saleStatus,
                 'subtotal' => (int) $item['subtotal'],
@@ -1462,6 +1557,7 @@ class SyncPushService
             'expenses' => Expense::class,
             'promos' => Promo::class,
             'variant_groups' => VariantGroup::class,
+            'price_tiers' => PriceTier::class,
         ];
 
         foreach ($items as $item) {

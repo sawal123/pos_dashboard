@@ -31,6 +31,12 @@ class SyncPushRequest extends FormRequest
                         unset($changes['sales'][$index]['promo_sync_id']);
                     }
                 }
+                if (is_array($sale) && array_key_exists('price_tier_sync_id', $sale)) {
+                    $tierSyncId = $sale['price_tier_sync_id'];
+                    if (empty($tierSyncId) || ! is_string($tierSyncId) || ! preg_match($uuidRegex, $tierSyncId)) {
+                        unset($changes['sales'][$index]['price_tier_sync_id']);
+                    }
+                }
             }
             $this->merge(['changes' => $changes]);
         }
@@ -80,6 +86,10 @@ class SyncPushRequest extends FormRequest
             'changes.products.*.status' => ['sometimes', 'string'],
             'changes.products.*.variant_group_sync_ids' => ['sometimes', 'nullable', 'array'],
             'changes.products.*.variant_group_sync_ids.*' => ['required', 'uuid'],
+            'changes.products.*.tier_prices' => ['sometimes', 'nullable', 'array'],
+            'changes.products.*.tier_prices.*' => ['array'],
+            'changes.products.*.tier_prices.*.price_tier_sync_id' => ['required', 'uuid'],
+            'changes.products.*.tier_prices.*.price' => ['nullable', 'integer', 'min:0'],
 
             // Customers
             'changes.customers' => ['sometimes', 'array', 'max:100'],
@@ -113,6 +123,8 @@ class SyncPushRequest extends FormRequest
             'changes.sales.*.base_sync_version' => ['nullable', 'integer', 'min:1'],
             'changes.sales.*.customer_sync_id' => ['nullable', 'uuid'],
             'changes.sales.*.shift_sync_id' => ['nullable', 'uuid'],
+            'changes.sales.*.price_tier_sync_id' => ['sometimes', 'nullable', 'uuid'],
+            'changes.sales.*.price_tier_name' => ['sometimes', 'nullable', 'string', 'max:100'],
             'changes.sales.*.transaction_number' => ['required', 'string', 'max:255'],
             'changes.sales.*.status' => ['sometimes', 'string'],
             'changes.sales.*.subtotal' => ['required', 'integer', 'min:0'],
@@ -206,7 +218,7 @@ class SyncPushRequest extends FormRequest
             // Tombstone deletions (non-destructive deactivation)
             'changes.deletions' => ['sometimes', 'array', 'max:100'],
             'changes.deletions.*' => ['array'],
-            'changes.deletions.*.entity' => ['required', 'string', 'in:categories,products,customers,expenses,promos,variant_groups'],
+            'changes.deletions.*.entity' => ['required', 'string', 'in:categories,products,customers,expenses,promos,variant_groups,price_tiers'],
             'changes.deletions.*.sync_id' => ['required', 'uuid'],
             'changes.deletions.*.base_sync_version' => ['nullable', 'integer', 'min:1'],
 
@@ -254,6 +266,20 @@ class SyncPushRequest extends FormRequest
             'changes.promos.*.status' => ['nullable', 'string', 'in:active,inactive,draft,deleted'],
             'changes.promos.*.targets' => ['nullable', 'array'],
             'changes.promos.*.base_sync_version' => ['nullable', 'integer', 'min:1'],
+
+            // Price Tiers
+            'changes.price_tiers' => ['sometimes', 'array', 'max:100'],
+            'changes.price_tiers.*' => ['array'],
+            'changes.price_tiers.*.sync_id' => ['required', 'uuid'],
+            'changes.price_tiers.*.base_sync_version' => ['nullable', 'integer', 'min:1'],
+            'changes.price_tiers.*.name' => ['required', 'string', 'max:100'],
+            'changes.price_tiers.*.code' => ['nullable', 'string', 'max:50'],
+            'changes.price_tiers.*.markup_type' => ['sometimes', 'string', 'in:none,percent,fixed'],
+            'changes.price_tiers.*.markup_value' => ['sometimes', 'numeric', 'min:-100000000', 'max:100000000'],
+            'changes.price_tiers.*.rounding_unit' => ['sometimes', 'integer', 'in:0,100,500,1000'],
+            'changes.price_tiers.*.is_active' => ['sometimes', 'boolean'],
+            'changes.price_tiers.*.sort_order' => ['sometimes', 'integer', 'min:0'],
+            'changes.price_tiers.*.status' => ['sometimes', 'string', 'in:active,deleted'],
         ];
     }
 
@@ -265,7 +291,7 @@ class SyncPushRequest extends FormRequest
         $validator->after(function (Validator $v): void {
             $changes = $this->input('changes');
             if (is_array($changes)) {
-                $allowedKeys = ['categories', 'products', 'customers', 'shifts', 'sales', 'sale_items', 'expenses', 'cash_ledger', 'stock_movements', 'promos', 'variant_groups', 'deletions'];
+                $allowedKeys = ['categories', 'products', 'customers', 'shifts', 'sales', 'sale_items', 'expenses', 'cash_ledger', 'stock_movements', 'promos', 'variant_groups', 'price_tiers', 'deletions'];
                 $unknownKeys = array_diff(array_keys($changes), $allowedKeys);
                 if (! empty($unknownKeys)) {
                     $v->errors()->add('changes', 'The changes payload contains unsupported entity types.');
