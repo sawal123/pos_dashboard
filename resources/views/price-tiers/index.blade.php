@@ -173,16 +173,30 @@
                                         >
                                             Edit
                                         </button>
-                                        <form method="POST" action="{{ route('price-tiers.destroy', $tier) }}" onsubmit="return confirm('Hapus tingkatan harga {{ addslashes($tier->name) }}? Override harga produk pada tingkatan ini juga akan dihapus.');" class="inline">
-                                            @csrf
-                                            @method('DELETE')
+                                        @php
+                                            $isTierInUse = ((int) ($tier->product_prices_count ?? 0)) > 0 || ((int) ($tier->sales_count ?? 0)) > 0;
+                                        @endphp
+                                        @if($isTierInUse)
                                             <button
-                                                type="submit"
-                                                class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-semibold cursor-pointer"
+                                                type="button"
+                                                disabled
+                                                title="Tidak dapat dihapus karena masih digunakan oleh produk/menu atau sudah memiliki riwayat transaksi. Nonaktifkan saja jika tidak ingin dipakai."
+                                                class="px-2.5 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/40 text-[11px] font-semibold cursor-not-allowed opacity-70"
                                             >
                                                 Hapus
                                             </button>
-                                        </form>
+                                        @else
+                                            <form method="POST" action="{{ route('price-tiers.destroy', $tier) }}" onsubmit="return confirm('Hapus tingkatan harga {{ addslashes($tier->name) }}?');" class="inline">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button
+                                                    type="submit"
+                                                    class="px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-[11px] font-semibold cursor-pointer"
+                                                >
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        @endif
                                     </div>
                                 </td>
                             </tr>

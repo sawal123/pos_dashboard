@@ -171,18 +171,29 @@ class BusinessTypeTest extends TestCase
     {
         [$owner, $business] = $this->businessWithRole('owner', 'cafe');
 
-        // Attempting to change an already-set type (even with confirm_change) is rejected.
+        // Without any products or sales yet, owner CAN still change the business type.
+        $allowed = $this->submitType($owner, $business, ['business_type' => 'laundry']);
+        $allowed->assertRedirect(route('business-settings.edit'));
+        $allowed->assertSessionHasNoErrors();
+        $this->assertSame('laundry', $business->fresh()->business_type);
+
+        // Once a product/menu exists, the business type becomes permanently locked.
+        Product::factory()->create([
+            'business_id' => $business->id,
+            'status' => 'active',
+        ]);
+
         $blocked = $this->submitType($owner, $business, [
-            'business_type' => 'laundry',
+            'business_type' => 'cafe',
             'confirm_change' => '1',
         ]);
         $blocked->assertSessionHasErrors('business_type');
-        $this->assertSame('cafe', $business->fresh()->business_type);
+        $this->assertSame('laundry', $business->fresh()->business_type);
 
         // Attempting to change to grosir is also rejected.
         $blocked2 = $this->submitType($owner, $business, ['business_type' => 'grosir']);
         $blocked2->assertSessionHasErrors('business_type');
-        $this->assertSame('cafe', $business->fresh()->business_type);
+        $this->assertSame('laundry', $business->fresh()->business_type);
     }
 
     public function test_arbitrary_or_non_canonical_types_are_rejected(): void
@@ -212,7 +223,20 @@ class BusinessTypeTest extends TestCase
     {
         [$owner, $business] = $this->businessWithRole('owner', 'cafe');
 
-        // When already set, the page shows locked state and hides the submit button.
+        // Without products/sales yet, the page still allows changing the type.
+        $this->actingAs($owner)
+            ->withSession([DashboardBusinessContext::SESSION_KEY => $business->id])
+            ->get(route('business-settings.edit'))
+            ->assertOk()
+            ->assertSee('Cafe / UMKM')
+            ->assertSee('Simpan Tipe Bisnis');
+
+        // Once a product exists, the page shows locked state and hides the submit button.
+        Product::factory()->create([
+            'business_id' => $business->id,
+            'status' => 'active',
+        ]);
+
         $this->actingAs($owner)
             ->withSession([DashboardBusinessContext::SESSION_KEY => $business->id])
             ->get(route('business-settings.edit'))

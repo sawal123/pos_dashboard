@@ -50,12 +50,14 @@
                 </div>
                 <span
                     id="businessTypeStateBadge"
-                    data-business-type-state="{{ $hasType ? 'set' : 'unset' }}"
-                    class="inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold self-start {{ $hasType
+                    data-business-type-state="{{ $isTypeLocked ? 'locked' : ($hasType ? 'set' : 'unset') }}"
+                    class="inline-flex items-center px-2.5 py-1 rounded-md border text-[11px] font-bold self-start {{ $isTypeLocked
                         ? 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800'
-                        : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800' }}"
+                        : ($hasType
+                            ? 'bg-indigo-50 dark:bg-indigo-950/50 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800'
+                            : 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800') }}"
                 >
-                    {{ $hasType ? 'Terkunci' : 'Belum ditentukan' }}
+                    {{ $isTypeLocked ? 'Terkunci' : ($hasType ? 'Dapat Diubah' : 'Belum ditentukan') }}
                 </span>
             </div>
 
@@ -71,6 +73,7 @@
             :currentType="$currentType"
             :currentTypeLabel="$currentTypeLabel"
             :hasType="$hasType"
+            :isTypeLocked="$isTypeLocked"
             :typeOptions="$typeOptions"
         />
 

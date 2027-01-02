@@ -1,6 +1,6 @@
-@props(['currentType', 'hasType', 'typeOptions', 'currentTypeLabel' => null])
+@props(['currentType', 'hasType', 'isTypeLocked' => false, 'typeOptions', 'currentTypeLabel' => null])
 
-@if($hasType)
+@if($isTypeLocked)
     <section
         id="businessTypeLockedCard"
         class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs p-5 space-y-4"
@@ -12,7 +12,7 @@
                     <span>Tipe Bisnis Terkunci</span>
                 </h2>
                 <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                    Tipe bisnis sudah ditetapkan sejak awal dan dikunci permanen agar data produk, resep, stok, dan transaksi tetap aman.
+                    Tipe bisnis dikunci otomatis karena bisnis sudah memiliki data produk/menu atau transaksi agar struktur operasional tetap aman.
                 </p>
             </div>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 text-[11px] font-bold self-start sm:self-auto shrink-0">
@@ -105,7 +105,7 @@
         <div class="flex items-start gap-2.5 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50 dark:bg-amber-950/20 p-3.5 text-xs text-amber-800 dark:text-amber-200">
             <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5"></i>
             <p class="leading-relaxed">
-                <strong>Perhatian:</strong> Setelah tipe bisnis dipilih dan disimpan, tipe bisnis akan <strong>dikunci permanen</strong> agar tidak merusak data transaksi, stok, dan menu operasional Anda.
+                <strong>Catatan:</strong> Anda masih dapat mengubah tipe bisnis selama <strong>belum ada menu/produk dan transaksi</strong>. Setelah terdapat menu/produk atau transaksi pertama, tipe bisnis akan dikunci otomatis agar data operasional tetap aman.
             </p>
         </div>
 

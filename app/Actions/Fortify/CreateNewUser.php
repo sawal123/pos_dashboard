@@ -4,6 +4,7 @@ namespace App\Actions\Fortify;
 
 use App\Concerns\PasswordValidationRules;
 use App\Concerns\ProfileValidationRules;
+use App\Enums\BusinessType;
 use App\Models\Business;
 use App\Models\Outlet;
 use App\Models\Subscription;
@@ -11,6 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Laravel\Fortify\Contracts\CreatesNewUsers;
 
 class CreateNewUser implements CreatesNewUsers
@@ -26,6 +28,7 @@ class CreateNewUser implements CreatesNewUsers
     {
         Validator::make($input, [
             ...$this->profileRules(),
+            'business_type' => ['nullable', 'string', Rule::in(BusinessType::values())],
             'password' => $this->passwordRules(),
         ])->validate();
 
@@ -49,11 +52,15 @@ class CreateNewUser implements CreatesNewUsers
             }
             $slug = $slugBase.'-'.Str::lower(Str::random(6));
 
+            $businessType = ! empty($input['business_type'])
+                ? (string) $input['business_type']
+                : null;
+
             $business = Business::create([
                 'name' => $rawBusinessName,
                 'slug' => $slug,
                 'status' => 'active',
-                'business_type' => 'retail',
+                'business_type' => $businessType,
             ]);
 
             $user->businesses()->attach($business->id, [

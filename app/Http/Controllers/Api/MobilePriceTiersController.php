@@ -39,7 +39,7 @@ class MobilePriceTiersController extends Controller
         $tiers = PriceTier::query()
             ->where('business_id', $business->id)
             ->where('status', PriceTier::STATUS_ACTIVE)
-            ->withCount('productPrices')
+            ->withCount(['productPrices', 'sales'])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->orderBy('id')
@@ -208,6 +208,13 @@ class MobilePriceTiersController extends Controller
             return response()->json(['message' => 'Tingkatan harga tidak ditemukan.'], 404);
         }
 
+        if ($blockReason = $priceTier->deletionBlockReason()) {
+            return response()->json([
+                'message' => $blockReason,
+                'code' => 'PRICE_TIER_IN_USE',
+            ], 422);
+        }
+
         $name = $priceTier->name;
 
         $affectedProductIds = ProductPriceTier::query()
@@ -320,6 +327,8 @@ class MobilePriceTiersController extends Controller
             'sort_order' => (int) $tier->sort_order,
             'status' => (string) $tier->status,
             'overrides_count' => (int) ($tier->product_prices_count ?? 0),
+            'sales_count' => (int) ($tier->sales_count ?? 0),
+            'can_delete' => ((int) ($tier->product_prices_count ?? 0)) === 0 && ((int) ($tier->sales_count ?? 0)) === 0,
         ];
     }
 

@@ -34,6 +34,7 @@ class BusinessSettingsController extends Controller
             'currentType' => $business->normalizedBusinessType(),
             'currentTypeLabel' => $business->businessTypeLabel(),
             'hasType' => $business->business_type !== null,
+            'isTypeLocked' => $business->isBusinessTypeLocked(),
             'typeOptions' => BusinessType::options(),
             'taxEnabled' => (bool) $business->tax_enabled,
             'taxRate' => (float) $business->tax_rate,
@@ -54,12 +55,12 @@ class BusinessSettingsController extends Controller
     {
         $business = $this->activeBusiness($request);
 
-        // Lock business type once already chosen to prevent data/workflow corruption.
-        if ($business->business_type !== null && trim((string) $business->business_type) !== '') {
+        // Lock business type only once the business already has menus/products or transactions.
+        if ($business->isBusinessTypeLocked()) {
             return redirect()
                 ->route('business-settings.edit')
                 ->withErrors([
-                    'business_type' => 'Tipe bisnis sudah terkunci permanen sebagai '.$business->businessTypeLabel().' dan tidak dapat diubah agar data operasional tetap aman.',
+                    'business_type' => 'Tipe bisnis sudah terkunci permanen sebagai '.$business->businessTypeLabel().' karena bisnis sudah memiliki data produk/menu atau transaksi.',
                 ]);
         }
 
@@ -70,7 +71,7 @@ class BusinessSettingsController extends Controller
 
         return redirect()
             ->route('business-settings.edit')
-            ->with('status', 'Tipe bisnis disimpan dan dikunci sebagai '.$type->label().'.');
+            ->with('status', 'Tipe bisnis berhasil disimpan sebagai '.$type->label().'.');
     }
 
     public function updateTax(UpdateBusinessTaxRequest $request): RedirectResponse

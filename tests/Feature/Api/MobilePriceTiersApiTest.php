@@ -95,7 +95,18 @@ class MobilePriceTiersApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.is_active', false);
 
-        // Owner soft-deletes tier -> removes override & marks deleted
+        // Deleting while a product override exists is blocked with 422
+        $this->deleteJson("/api/mobile/businesses/{$business->id}/price-tiers/{$tierId}")
+            ->assertStatus(422)
+            ->assertJsonPath('code', 'PRICE_TIER_IN_USE');
+
+        // Clear product override, then soft-delete succeeds
+        $this->putJson("/api/mobile/businesses/{$business->id}/products/{$product->id}/tier-prices", [
+            'tier_prices' => [
+                ['price_tier_id' => $tierId, 'price' => null],
+            ],
+        ])->assertOk();
+
         $this->deleteJson("/api/mobile/businesses/{$business->id}/price-tiers/{$tierId}")
             ->assertOk()
             ->assertJsonPath('success', true);
