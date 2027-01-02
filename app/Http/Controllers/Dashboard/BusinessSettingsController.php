@@ -51,6 +51,26 @@ class BusinessSettingsController extends Controller
         ]);
     }
 
+    public function updateName(Request $request): RedirectResponse
+    {
+        $business = $this->activeBusiness($request);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+        ], [
+            'name.required' => 'Nama bisnis / toko wajib diisi.',
+            'name.min' => 'Nama bisnis / toko minimal 2 karakter.',
+            'name.max' => 'Nama bisnis / toko maksimal 120 karakter.',
+        ]);
+
+        $newName = trim((string) $validated['name']);
+        $business->update(['name' => $newName]);
+
+        return redirect()
+            ->route('business-settings.edit')
+            ->with('status', "Nama bisnis berhasil diperbarui menjadi \"{$newName}\".");
+    }
+
     public function update(UpdateBusinessTypeRequest $request): RedirectResponse
     {
         $business = $this->activeBusiness($request);

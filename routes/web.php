@@ -503,6 +503,9 @@ Route::middleware(['auth', 'verified', ShareDashboardBusinessContext::class])->g
     Route::get('business-settings', [BusinessSettingsController::class, 'edit'])
         ->middleware('business.permission:'.BusinessPermission::BUSINESS_SETTINGS_MANAGE)
         ->name('business-settings.edit');
+    Route::patch('business-settings/name', [BusinessSettingsController::class, 'updateName'])
+        ->middleware('business.permission:'.BusinessPermission::BUSINESS_SETTINGS_MANAGE)
+        ->name('business-settings.name.update');
     Route::patch('business-settings/business-type', [BusinessSettingsController::class, 'update'])
         ->middleware('business.permission:'.BusinessPermission::BUSINESS_SETTINGS_MANAGE)
         ->name('business-settings.business-type.update');

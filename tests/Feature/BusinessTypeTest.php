@@ -196,6 +196,40 @@ class BusinessTypeTest extends TestCase
         $this->assertSame('laundry', $business->fresh()->business_type);
     }
 
+    public function test_owner_can_rename_business_at_any_time_even_when_business_type_is_locked(): void
+    {
+        [$owner, $business] = $this->businessWithRole('owner', 'cafe');
+
+        Product::factory()->create([
+            'business_id' => $business->id,
+            'status' => 'active',
+        ]);
+        $this->assertTrue($business->fresh()->isBusinessTypeLocked());
+
+        $this->actingAs($owner)
+            ->withSession([DashboardBusinessContext::SESSION_KEY => $business->id])
+            ->patch(route('business-settings.name.update'), [
+                'name' => 'Kopi Kenangan Baru',
+            ])
+            ->assertRedirect(route('business-settings.edit'))
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame('Kopi Kenangan Baru', $business->fresh()->name);
+
+        // Cashier cannot rename the business
+        [$cashier] = $this->businessWithRole('cashier', 'cafe');
+        $cashier->businesses()->attach($business->id, ['role' => 'cashier']);
+
+        $this->actingAs($cashier)
+            ->withSession([DashboardBusinessContext::SESSION_KEY => $business->id])
+            ->patch(route('business-settings.name.update'), [
+                'name' => 'Unauthorized Rename',
+            ])
+            ->assertForbidden();
+
+        $this->assertSame('Kopi Kenangan Baru', $business->fresh()->name);
+    }
+
     public function test_arbitrary_or_non_canonical_types_are_rejected(): void
     {
         [$owner, $business] = $this->businessWithRole('owner', 'cafe');
