@@ -650,6 +650,9 @@ Route::prefix('platform')
         Route::patch('users/{user}', [PlatformUsersController::class, 'update'])
             ->middleware('throttle:platform-admin-mutations')
             ->name('users.update');
+        Route::post('users/{user}/verify-email', [PlatformUsersController::class, 'verifyEmail'])
+            ->middleware('throttle:platform-admin-mutations')
+            ->name('users.verify-email');
         Route::delete('users/{user}', [PlatformUsersController::class, 'destroy'])
             ->middleware('throttle:platform-admin-mutations')
             ->name('users.destroy');

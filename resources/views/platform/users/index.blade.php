@@ -267,6 +267,20 @@
                                 {{-- Aksi --}}
                                 <td class="py-3.5 px-4 text-right">
                                     <div class="inline-flex items-center gap-1.5 justify-end">
+                                        @if(!$isEmailVerified)
+                                            <form method="POST" action="{{ route('platform.users.verify-email', $user) }}" class="inline">
+                                                @csrf
+                                                <button
+                                                    type="submit"
+                                                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-950/60 dark:hover:bg-emerald-900/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200/80 dark:border-emerald-800 transition-colors cursor-pointer"
+                                                    title="Verifikasi email {{ $user->email }} secara manual"
+                                                >
+                                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                                    <span>Verifikasi</span>
+                                                </button>
+                                            </form>
+                                        @endif
+
                                         {{-- Tombol Detail: Membuka Modal Detail Interaktif --}}
                                         <button
                                             type="button"

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -37,5 +38,26 @@ class RegistrationTest extends TestCase
             ->assertRedirect(route('dashboard', absolute: false));
 
         $this->assertAuthenticated();
+        $this->assertTrue(auth()->user()?->hasVerifiedEmail() === true);
+        $this->get(route('dashboard'))->assertOk();
+    }
+
+    public function test_platform_admin_can_manually_verify_unverified_user_email(): void
+    {
+        $admin = User::factory()->create([
+            'is_platform_admin' => true,
+            'email_verified_at' => now(),
+            'two_factor_secret' => encrypt('JBSWY3DPEHPK3PXP'),
+            'two_factor_confirmed_at' => now(),
+        ]);
+
+        $unverified = User::factory()->unverified()->create();
+        $this->assertFalse($unverified->hasVerifiedEmail());
+
+        $this->actingAs($admin)
+            ->post(route('platform.users.verify-email', $unverified))
+            ->assertRedirect();
+
+        $this->assertTrue($unverified->fresh()->hasVerifiedEmail());
     }
 }
