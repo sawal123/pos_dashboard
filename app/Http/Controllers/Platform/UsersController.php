@@ -258,6 +258,38 @@ class UsersController extends Controller
     }
 
     /**
+     * Manually mark a user's email address as verified (Platform Admin only).
+     */
+    public function verifyEmail(
+        Request $request,
+        User $user,
+        PlatformAuditLogger $auditLogger,
+    ): RedirectResponse {
+        if ($user->email_verified_at !== null) {
+            return back()->with('status', "Email {$user->email} sudah terverifikasi.");
+        }
+
+        $user->forceFill([
+            'email_verified_at' => now(),
+        ])->save();
+
+        /** @var User $actor */
+        $actor = $request->user();
+        $auditLogger->record(
+            actor: $actor,
+            action: PlatformAuditAction::USER_UPDATED,
+            targetType: PlatformAuditAction::TARGET_USER,
+            targetId: $user->id,
+            targetLabel: $user->name,
+            businessId: null,
+            before: ['email_verified' => false],
+            after: ['email_verified' => true],
+        );
+
+        return back()->with('status', "Email {$user->email} berhasil diverifikasi.");
+    }
+
+    /**
      * Delete an unassigned user. Business memberships are blocked to prevent
      * accidentally orphaning a business owner or staff history.
      */

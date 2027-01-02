@@ -37,6 +37,8 @@ class CreateNewUser implements CreatesNewUsers
                 'password_login_enabled' => true,
             ]);
 
+            $user->forceFill(['email_verified_at' => now()])->save();
+
             $rawBusinessName = ! empty($input['name'])
                 ? trim($input['name']).' Store'
                 : 'Toko Saya';

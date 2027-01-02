@@ -138,10 +138,22 @@
                             </p>
                         </div>
                     @else
-                        <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
-                            <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
-                            Belum Terverifikasi
-                        </span>
+                        <div class="space-y-2">
+                            <span class="inline-flex items-center gap-1 text-xs font-semibold text-amber-600 dark:text-amber-400">
+                                <i data-lucide="alert-circle" class="w-3.5 h-3.5"></i>
+                                Belum Terverifikasi
+                            </span>
+                            <form method="POST" action="{{ route('platform.users.verify-email', $user) }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs transition-colors cursor-pointer"
+                                >
+                                    <i data-lucide="check-circle" class="w-3.5 h-3.5"></i>
+                                    <span>Verifikasi Email Sekarang</span>
+                                </button>
+                            </form>
+                        </div>
                     @endif
                 </div>
 
