@@ -28,7 +28,9 @@
         @endif
 
         {{-- ==================== 1. SUMMARY METRICS ==================== --}}
-        <x-transactions.summary-cards :metrics="$metrics" :currentFilters="$currentFilters" />
+        <div id="transactionsSummaryContainer" class="transition-opacity duration-150">
+            <x-transactions.summary-cards :metrics="$metrics" :currentFilters="$currentFilters" />
+        </div>
 
         {{-- ==================== 2. FILTER BAR ==================== --}}
         <x-transactions.filter-bar
@@ -39,6 +41,7 @@
         />
 
         {{-- ==================== 3. TRANSACTIONS LIST / EMPTY STATE ==================== --}}
+        <div id="transactionsResultsContainer" class="space-y-4 transition-opacity duration-150">
         @if($transactions->isNotEmpty())
             {{-- Desktop Table View (>= md) --}}
             <x-transactions.table :transactions="$transactions" :canEdit="$canEdit ?? false" />
@@ -102,6 +105,7 @@
             {{-- Empty State --}}
             <x-transactions.empty-state :mode="($hasAnyTransactions ?? false) ? 'no-results' : 'no-data'" />
         @endif
+        </div>
 
         {{-- ==================== 5. DETAIL DRAWER ==================== --}}
         <x-transactions.detail-drawer :canEdit="$canEdit ?? false" :canAddItems="$canAddItems ?? false" />
@@ -190,6 +194,9 @@
                             if (filterStartDate) filterStartDate.value = startStr;
                             if (filterEndDate) filterEndDate.value = endStr;
                             updateClearBtnVisibility();
+                            if (selectedDates.length === 2) {
+                                scheduleRealtimeFilter(0);
+                            }
                         }
                     },
                     onClose: function(selectedDates, _dateStr, instance) {
@@ -201,6 +208,7 @@
                             isProgrammaticDateSync = true;
                             instance.setDate([selectedDates[0]], false);
                             isProgrammaticDateSync = false;
+                            scheduleRealtimeFilter(0);
                         }
                     }
                 });
@@ -258,9 +266,173 @@
                 updateClearBtnVisibility();
             }
 
+            // ========== REALTIME FILTERING & SEARCH (NO APPLY BUTTON / NO PAGE REFRESH) ==========
+            const filterForm = document.getElementById('transactionsFilterForm');
+            const summaryContainer = document.getElementById('transactionsSummaryContainer');
+            const resultsContainer = document.getElementById('transactionsResultsContainer');
+            const searchInput = document.getElementById('searchTransactionsInput');
+            const searchSpinner = document.getElementById('searchTransactionsSpinner');
+            const clearSearchBtn = document.getElementById('clearTransactionsSearchBtn');
+            const resetBtn = document.getElementById('resetFilterBtn');
+            const realtimeSelectIds = ['filterOutlet', 'filterPaymentMethod', 'filterPaymentStatus', 'filterTransactionStatus'];
+
+            let filterDebounceTimer = null;
+            let activeFilterController = null;
+
+            const syncSearchClearBtn = () => {
+                if (!clearSearchBtn || !searchInput) return;
+                const hasVal = searchInput.value.trim().length > 0;
+                const isLoading = searchSpinner && !searchSpinner.classList.contains('hidden');
+                clearSearchBtn.classList.toggle('hidden', !hasVal || Boolean(isLoading));
+            };
+
+            const setFilterLoading = (loading) => {
+                if (searchSpinner) searchSpinner.classList.toggle('hidden', !loading);
+                if (summaryContainer) summaryContainer.classList.toggle('opacity-60', loading);
+                if (resultsContainer) resultsContainer.classList.toggle('opacity-60', loading);
+                syncSearchClearBtn();
+            };
+
+            const buildTransactionsFilterUrl = (overrideUrl = null) => {
+                if (overrideUrl) return overrideUrl;
+                if (!filterForm) return window.location.href;
+                const url = new URL(filterForm.action, window.location.origin);
+                const formData = new FormData(filterForm);
+                const dateVal = String(formData.get('date') ?? 'today').trim();
+                for (const [key, rawVal] of formData.entries()) {
+                    const val = String(rawVal).trim();
+                    if (val === '') continue;
+                    if (key !== 'date' && val === 'all') continue;
+                    if ((key === 'start_date' || key === 'end_date') && dateVal !== 'custom') continue;
+                    url.searchParams.set(key, val);
+                }
+                return url.toString();
+            };
+
+            const fetchTransactionsResults = async (overrideUrl = null) => {
+                if (!resultsContainer) return;
+                const targetUrl = buildTransactionsFilterUrl(overrideUrl);
+
+                if (activeFilterController) {
+                    activeFilterController.abort();
+                }
+                activeFilterController = new AbortController();
+                setFilterLoading(true);
+
+                try {
+                    const res = await fetch(targetUrl, {
+                        method: 'GET',
+                        headers: {
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Accept': 'text/html',
+                        },
+                        signal: activeFilterController.signal,
+                    });
+
+                    if (!res.ok) {
+                        throw new Error('Gagal memuat transaksi.');
+                    }
+
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const nextSummary = doc.getElementById('transactionsSummaryContainer');
+                    const nextResults = doc.getElementById('transactionsResultsContainer');
+
+                    if (summaryContainer && nextSummary) {
+                        summaryContainer.innerHTML = nextSummary.innerHTML;
+                    }
+                    if (nextResults) {
+                        resultsContainer.innerHTML = nextResults.innerHTML;
+                    }
+
+                    window.history.replaceState({}, '', targetUrl);
+
+                    if (typeof lucide !== 'undefined') {
+                        lucide.createIcons();
+                    } else if (typeof window.initIcons === 'function') {
+                        window.initIcons();
+                    }
+                } catch (err) {
+                    if (err?.name !== 'AbortError') {
+                        console.error('Realtime transactions filter error:', err);
+                    }
+                } finally {
+                    setFilterLoading(false);
+                }
+            };
+
+            function scheduleRealtimeFilter(delayMs = 0, overrideUrl = null) {
+                if (filterDebounceTimer) clearTimeout(filterDebounceTimer);
+                if (delayMs <= 0) {
+                    void fetchTransactionsResults(overrideUrl);
+                    return;
+                }
+                filterDebounceTimer = setTimeout(() => {
+                    void fetchTransactionsResults(overrideUrl);
+                }, delayMs);
+            }
+
+            if (filterForm) {
+                filterForm.addEventListener('submit', (event) => {
+                    event.preventDefault();
+                    scheduleRealtimeFilter(0);
+                });
+            }
+
+            if (searchInput) {
+                searchInput.addEventListener('input', () => {
+                    syncSearchClearBtn();
+                    scheduleRealtimeFilter(250);
+                });
+            }
+
+            if (clearSearchBtn && searchInput) {
+                clearSearchBtn.addEventListener('click', () => {
+                    searchInput.value = '';
+                    syncSearchClearBtn();
+                    searchInput.focus();
+                    scheduleRealtimeFilter(0);
+                });
+            }
+
+            realtimeSelectIds.forEach((id) => {
+                document.getElementById(id)?.addEventListener('change', () => {
+                    scheduleRealtimeFilter(0);
+                });
+            });
+
+            if (resetBtn) {
+                resetBtn.addEventListener('click', (event) => {
+                    event.preventDefault();
+                    if (searchInput) searchInput.value = '';
+                    if (filterDate) filterDate.value = 'today';
+                    syncPresetToFlatpickr('today', false);
+                    realtimeSelectIds.forEach((id) => {
+                        const el = document.getElementById(id);
+                        if (el) el.value = 'all';
+                    });
+                    syncSearchClearBtn();
+                    scheduleRealtimeFilter(0, resetBtn.href);
+                });
+            }
+
+            if (resultsContainer) {
+                resultsContainer.addEventListener('click', (event) => {
+                    const link = event.target instanceof Element
+                        ? event.target.closest('#transactionsPagination a[href]')
+                        : null;
+                    if (!link) return;
+                    event.preventDefault();
+                    scheduleRealtimeFilter(0, link.href);
+                });
+            }
+
             if (filterDate) {
                 filterDate.addEventListener('change', () => {
                     syncPresetToFlatpickr(filterDate.value, true);
+                    if (filterDate.value !== 'custom' || (filterStartDate?.value && filterEndDate?.value)) {
+                        scheduleRealtimeFilter(0);
+                    }
                 });
                 syncPresetToFlatpickr(filterDate.value, false);
             }
@@ -273,6 +445,7 @@
                         filterDate.value = 'today';
                     }
                     syncPresetToFlatpickr('today', false);
+                    scheduleRealtimeFilter(0);
                 });
             }
 
@@ -568,23 +741,25 @@
                 }, 300);
             }
 
-            // Event Delegation for Opening Drawer
-            document.querySelectorAll('.view-detail-btn').forEach(btn => {
-                btn.onclick = () => {
-                    lastTriggerElement = btn;
-                    const rowOrCard = btn.closest('.transaction-row, .transaction-card');
-                    if (rowOrCard) {
-                        const raw = rowOrCard.getAttribute('data-raw');
-                        if (raw) {
-                            try {
-                                const data = JSON.parse(raw);
-                                openDrawer(data);
-                            } catch (e) {
-                                console.error('Failed to parse transaction data', e);
-                            }
+            // Event Delegation for Opening Drawer (works across realtime filter swaps)
+            root.addEventListener('click', (event) => {
+                const btn = event.target instanceof Element
+                    ? event.target.closest('.view-detail-btn')
+                    : null;
+                if (!btn) return;
+                lastTriggerElement = btn;
+                const rowOrCard = btn.closest('.transaction-row, .transaction-card');
+                if (rowOrCard) {
+                    const raw = rowOrCard.getAttribute('data-raw');
+                    if (raw) {
+                        try {
+                            const data = JSON.parse(raw);
+                            openDrawer(data);
+                        } catch (e) {
+                            console.error('Failed to parse transaction data', e);
                         }
                     }
-                };
+                }
             });
 
             // Close Drawer Handlers
@@ -854,22 +1029,37 @@
                 };
             }
 
-            document.querySelectorAll('.edit-trx-btn').forEach(btn => {
-                btn.onclick = (e) => {
-                    e.stopPropagation();
-                    const rowOrCard = btn.closest('.transaction-row, .transaction-card');
-                    if (rowOrCard) {
-                        const raw = rowOrCard.getAttribute('data-raw');
-                        if (raw) {
-                            try {
-                                const data = JSON.parse(raw);
-                                openEditModal(data);
-                            } catch (err) {
-                                console.error('Failed to parse transaction data', err);
-                            }
+            // Preserve active filter query string when submitting the edit modal
+            const editTxForm = document.getElementById('editTransactionForm');
+            const editTxReturnUrl = document.getElementById('editTxReturnUrl');
+            if (editTxForm && editTxReturnUrl) {
+                editTxForm.addEventListener('submit', () => {
+                    editTxReturnUrl.value = window.location.pathname + window.location.search;
+                });
+            }
+
+            // Event Delegation for Opening Edit Modal (works across realtime filter swaps)
+            root.addEventListener('click', (event) => {
+                const btn = event.target instanceof Element
+                    ? event.target.closest('.edit-trx-btn')
+                    : null;
+                if (!btn) return;
+                event.stopPropagation();
+                if (editTxReturnUrl) {
+                    editTxReturnUrl.value = window.location.pathname + window.location.search;
+                }
+                const rowOrCard = btn.closest('.transaction-row, .transaction-card');
+                if (rowOrCard) {
+                    const raw = rowOrCard.getAttribute('data-raw');
+                    if (raw) {
+                        try {
+                            const data = JSON.parse(raw);
+                            openEditModal(data);
+                        } catch (err) {
+                            console.error('Failed to parse transaction data', err);
                         }
                     }
-                };
+                }
             });
 
             // ==================== ADD ITEMS TO PROCESSING ORDER MODAL ====================

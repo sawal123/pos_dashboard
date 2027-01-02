@@ -229,9 +229,54 @@ class TransactionsController extends Controller
             ]);
         }
 
+        $returnUrl = $this->resolveSafeTransactionsReturnUrl($request);
+
         return redirect()
-            ->route('transactions.index')
+            ->to($returnUrl)
             ->with('status', 'Transaksi '.$sale->transaction_number.' berhasil diperbarui.');
+    }
+
+    /**
+     * Resolve a safe redirect URL back to the transactions list while preserving
+     * active filters (e.g. yesterday's date, custom range, outlet, status).
+     */
+    private function resolveSafeTransactionsReturnUrl(Request $request): string
+    {
+        $fallback = route('transactions.index');
+        $candidates = [
+            $request->input('return_url'),
+            $request->headers->get('referer'),
+        ];
+
+        $indexPath = (string) (parse_url($fallback, PHP_URL_PATH) ?: '/transactions');
+
+        foreach ($candidates as $candidate) {
+            if (! is_string($candidate) || trim($candidate) === '') {
+                continue;
+            }
+
+            $trimmed = trim($candidate);
+            $parsed = parse_url($trimmed);
+            if (! is_array($parsed)) {
+                continue;
+            }
+
+            // Reject external hosts or protocol-relative URLs.
+            if (isset($parsed['host']) && strcasecmp($parsed['host'], (string) $request->getHost()) !== 0) {
+                continue;
+            }
+
+            $path = (string) ($parsed['path'] ?? '');
+            if ($path !== $indexPath) {
+                continue;
+            }
+
+            $query = isset($parsed['query']) && $parsed['query'] !== '' ? '?'.$parsed['query'] : '';
+
+            return $path.$query;
+        }
+
+        return $fallback;
     }
 
     /**

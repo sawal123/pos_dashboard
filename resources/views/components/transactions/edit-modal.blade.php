@@ -25,6 +25,7 @@
             <form id="editTransactionForm" method="POST" action="">
                 @csrf
                 @method('PATCH')
+                <input type="hidden" id="editTxReturnUrl" name="return_url" value="">
 
                 {{-- Header --}}
                 <div class="px-5 sm:px-6 py-4 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between">

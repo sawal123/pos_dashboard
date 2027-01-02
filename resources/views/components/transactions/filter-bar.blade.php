@@ -30,8 +30,24 @@
                     name="q"
                     value="{{ $cf['q'] ?? '' }}"
                     placeholder="Cari nomor transaksi / pelanggan..."
-                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
+                    autocomplete="off"
+                    class="w-full pl-10 pr-10 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/50 text-xs sm:text-sm text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 transition-colors"
                 />
+                <span id="searchTransactionsSpinner" class="hidden absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none text-indigo-500">
+                    <svg class="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3.5"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v3.5a4.5 4.5 0 00-4.5 4.5H4z"></path>
+                    </svg>
+                </span>
+                <button
+                    type="button"
+                    id="clearTransactionsSearchBtn"
+                    class="{{ empty($cf['q']) ? 'hidden' : '' }} absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label="Hapus pencarian"
+                    title="Hapus pencarian"
+                >
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
             </div>
 
             {{-- Actions: Cetak & Ekspor --}}
@@ -178,22 +194,17 @@
                 </select>
             </div>
 
-            {{-- 7. Actions: Apply & Reset --}}
-            <div class="flex items-end gap-1.5">
-                <button
-                    type="submit"
-                    class="flex-1 py-1.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap"
-                >
-                    <i data-lucide="search" class="w-3 h-3"></i>
-                    <span>Terapkan</span>
-                </button>
+            {{-- 7. Reset Filter (Realtime filtering — no Apply button needed) --}}
+            <div class="flex items-end">
                 <a
                     href="{{ route('transactions.index') }}"
                     id="resetFilterBtn"
-                    class="py-1.5 px-2.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors flex items-center justify-center gap-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                    class="w-full xl:w-auto py-1.5 px-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 hover:bg-slate-200/80 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-semibold transition-colors inline-flex items-center justify-center gap-1.5 whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
                     aria-label="Reset semua filter"
+                    title="Reset semua filter"
                 >
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-slate-500 dark:text-slate-400"></i>
+                    <span>Reset</span>
                 </a>
             </div>
         </div>
