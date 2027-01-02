@@ -80,11 +80,21 @@
                         <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
                             {{-- Order ID & Date --}}
                             <td class="py-3 px-3">
-                                <div class="font-mono font-semibold text-slate-900 dark:text-white truncate max-w-[200px]" title="{{ $payment->provider_order_id }}">
-                                    {{ $payment->provider_order_id }}
+                                <div class="flex items-center gap-1.5 flex-wrap">
+                                    <span class="font-mono font-semibold text-slate-900 dark:text-white truncate max-w-[200px]" title="{{ $payment->provider_order_id }}">
+                                        {{ $payment->provider_order_id }}
+                                    </span>
+                                    @if($payment->isManual())
+                                        <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                                            Manual Admin
+                                        </span>
+                                    @endif
                                 </div>
                                 <div class="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">
                                     {{ $payment->created_at?->translatedFormat('d M Y, H:i') ?? '-' }} WIB
+                                    @if($payment->manualNote())
+                                        &bull; {{ $payment->manualNote() }}
+                                    @endif
                                 </div>
                             </td>
 
@@ -205,11 +215,21 @@
                 <div class="p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-950 space-y-2.5">
                     <div class="flex items-start justify-between gap-2">
                         <div class="space-y-0.5">
-                            <p class="font-mono text-xs font-bold text-slate-900 dark:text-white truncate max-w-[200px]">
-                                {{ $payment->provider_order_id }}
-                            </p>
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <p class="font-mono text-xs font-bold text-slate-900 dark:text-white truncate max-w-[180px]">
+                                    {{ $payment->provider_order_id }}
+                                </p>
+                                @if($payment->isManual())
+                                    <span class="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                                        Manual Admin
+                                    </span>
+                                @endif
+                            </div>
                             <p class="text-[11px] text-slate-400">
                                 {{ $payment->created_at?->translatedFormat('d M Y, H:i') ?? '-' }} WIB
+                                @if($payment->manualNote())
+                                    &bull; {{ $payment->manualNote() }}
+                                @endif
                             </p>
                         </div>
                         <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold border {{ $badgeClass }}">

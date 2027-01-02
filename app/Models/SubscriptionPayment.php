@@ -67,6 +67,8 @@ class SubscriptionPayment extends Model
 
     public const PROVIDER_MIDTRANS = 'midtrans';
 
+    public const PROVIDER_MANUAL = 'manual';
+
     public const STATUS_PENDING = 'pending';
 
     public const STATUS_PAID = 'paid';
@@ -102,6 +104,24 @@ class SubscriptionPayment extends Model
             'expires_at' => 'datetime',
             'activated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Whether this payment was recorded manually by a Platform Admin.
+     */
+    public function isManual(): bool
+    {
+        return $this->provider === self::PROVIDER_MANUAL;
+    }
+
+    /**
+     * Optional note recorded on a manual Platform Admin transaction.
+     */
+    public function manualNote(): ?string
+    {
+        $note = $this->provider_payload['note'] ?? null;
+
+        return is_string($note) && trim($note) !== '' ? trim($note) : null;
     }
 
     /**

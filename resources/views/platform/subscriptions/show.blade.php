@@ -362,6 +362,31 @@
                                     @endforeach
                                 </select>
                             </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="renew_amount" class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Nominal (Rp, opsional):</label>
+                                    <input
+                                        type="number"
+                                        id="renew_amount"
+                                        name="amount"
+                                        min="0"
+                                        step="1"
+                                        placeholder="Otomatis harga paket"
+                                        class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="renew_note" class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Catatan (opsional):</label>
+                                    <input
+                                        type="text"
+                                        id="renew_note"
+                                        name="note"
+                                        maxlength="255"
+                                        placeholder="Contoh: Transfer BCA"
+                                        class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                </div>
+                            </div>
                             <button
                                 type="submit"
                                 class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-xs transition-colors focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -386,6 +411,31 @@
                                         <option value="{{ $period }}">{{ ucfirst($period) }} ({{ $period === 'monthly' ? '1 Bulan' : '1 Tahun' }})</option>
                                     @endforeach
                                 </select>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                    <label for="activate_amount" class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Nominal (Rp, opsional):</label>
+                                    <input
+                                        type="number"
+                                        id="activate_amount"
+                                        name="amount"
+                                        min="0"
+                                        step="1"
+                                        placeholder="Otomatis harga paket"
+                                        class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                </div>
+                                <div>
+                                    <label for="activate_note" class="block text-[11px] font-bold text-slate-600 dark:text-slate-400 mb-1">Catatan (opsional):</label>
+                                    <input
+                                        type="text"
+                                        id="activate_note"
+                                        name="note"
+                                        maxlength="255"
+                                        placeholder="Contoh: Aktivasi manual"
+                                        class="w-full px-3 py-2 rounded-xl text-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                    >
+                                </div>
                             </div>
                             <button
                                 type="submit"
@@ -500,6 +550,101 @@
                     <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white px-4 py-2 text-xs font-bold"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Hapus Langganan</button>
                 </form>
             </div>
+        </div>
+
+        {{-- Riwayat Transaksi Langganan (Midtrans + Manual Admin) --}}
+        <div class="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/90 dark:border-slate-800 shadow-xs space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-slate-100 dark:border-slate-800 pb-3">
+                <div>
+                    <h2 class="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                        <i data-lucide="receipt" class="w-4 h-4 text-indigo-600 dark:text-indigo-400"></i>
+                        <span>Riwayat Transaksi Langganan</span>
+                    </h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                        Seluruh pembayaran Midtrans maupun aktivasi/perpanjangan manual oleh Platform Admin untuk bisnis ini.
+                    </p>
+                </div>
+                <a href="{{ route('platform.payments.index', ['q' => $business?->slug]) }}" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                    Lihat di Menu Pembayaran &rarr;
+                </a>
+            </div>
+
+            @if(empty($payments) || $payments->isEmpty())
+                <p class="text-xs text-slate-400 dark:text-slate-500 py-4 text-center">Belum ada riwayat transaksi langganan untuk bisnis ini.</p>
+            @else
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs text-slate-600 dark:text-slate-300">
+                        <thead>
+                            <tr class="border-b border-slate-200 dark:border-slate-800 text-[11px] uppercase tracking-wider text-slate-400 font-bold">
+                                <th class="py-2.5 px-3">Order ID &amp; Tanggal</th>
+                                <th class="py-2.5 px-3">Metode</th>
+                                <th class="py-2.5 px-3">Periode</th>
+                                <th class="py-2.5 px-3 text-right">Total</th>
+                                <th class="py-2.5 px-3 text-center">Status</th>
+                                <th class="py-2.5 px-3 text-right">Detail</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+                            @foreach($payments as $pay)
+                                @php
+                                    $payPeriod = match($pay->billing_period) {
+                                        'monthly' => 'Bulanan',
+                                        'yearly' => 'Tahunan',
+                                        default => ucfirst((string) $pay->billing_period),
+                                    };
+                                    $payStatusLabel = match($pay->status) {
+                                        \App\Models\SubscriptionPayment::STATUS_PAID => 'Berhasil',
+                                        \App\Models\SubscriptionPayment::STATUS_PENDING => 'Menunggu',
+                                        \App\Models\SubscriptionPayment::STATUS_FAILED => 'Gagal',
+                                        \App\Models\SubscriptionPayment::STATUS_CANCELLED => 'Dibatalkan',
+                                        \App\Models\SubscriptionPayment::STATUS_EXPIRED => 'Kedaluwarsa',
+                                        default => ucfirst((string) $pay->status),
+                                    };
+                                    $payStatusClass = match($pay->status) {
+                                        \App\Models\SubscriptionPayment::STATUS_PAID => 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800',
+                                        \App\Models\SubscriptionPayment::STATUS_PENDING => 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800',
+                                        default => 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-200 dark:border-slate-700',
+                                    };
+                                @endphp
+                                <tr class="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                                    <td class="py-2.5 px-3">
+                                        <div class="font-mono font-semibold text-slate-900 dark:text-white">{{ $pay->provider_order_id }}</div>
+                                        <div class="text-[11px] text-slate-400">
+                                            {{ $pay->created_at?->translatedFormat('d M Y, H:i') ?? '-' }} WIB
+                                            @if($pay->manualNote())
+                                                &bull; {{ $pay->manualNote() }}
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="py-2.5 px-3">
+                                        @if($pay->isManual())
+                                            <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                                                Manual Admin
+                                            </span>
+                                        @else
+                                            <span class="uppercase text-[11px] font-bold text-slate-600 dark:text-slate-400">{{ $pay->provider }}</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-2.5 px-3">{{ $payPeriod }}</td>
+                                    <td class="py-2.5 px-3 text-right font-bold text-slate-900 dark:text-white tabular-nums">
+                                        Rp {{ number_format((int) $pay->amount, 0, ',', '.') }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border {{ $payStatusClass }}">
+                                            {{ $payStatusLabel }}
+                                        </span>
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right">
+                                        <a href="{{ route('platform.payments.show', $pay) }}" class="text-indigo-600 dark:text-indigo-400 hover:underline font-semibold">
+                                            Detail
+                                        </a>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
         </div>
 
     </div>
