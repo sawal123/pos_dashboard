@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Platform;
 
 use App\Http\Controllers\Controller;
 use App\Models\Subscription;
+use App\Models\SubscriptionPayment;
 use App\Models\User;
 use App\Services\Platform\PlatformAuditLogger;
 use App\Services\Platform\SubscriptionAdministrationService;
@@ -112,6 +113,13 @@ class SubscriptionsController extends Controller
         $remainingDeviceSlots = $business ? $deviceLimit->remaining($business) : null;
         $supportedBillingPeriods = $policy->billingPeriods();
 
+        $payments = SubscriptionPayment::query()
+            ->where('business_id', $subscription->business_id)
+            ->with('user:id,name,email')
+            ->latest('id')
+            ->limit(25)
+            ->get();
+
         return view('platform.subscriptions.show', [
             'subscription' => $subscription,
             'business' => $business,
@@ -121,6 +129,7 @@ class SubscriptionsController extends Controller
             'remainingDeviceSlots' => $remainingDeviceSlots,
             'supportedBillingPeriods' => $supportedBillingPeriods,
             'policy' => $policy,
+            'payments' => $payments,
         ]);
     }
 
@@ -236,6 +245,8 @@ class SubscriptionsController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'billing_period' => ['required', 'string', Rule::in($policy->billingPeriods())],
+            'amount' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use ($request, $subscription, $service, $validated, $auditLogger): void {
@@ -249,15 +260,24 @@ class SubscriptionsController extends Controller
             $service->activateCloud($subscription, $validated['billing_period']);
             $subscription->refresh();
 
+            /** @var User $actor */
+            $actor = $request->user();
+
+            $payment = $service->recordManualPayment(
+                subscription: $subscription,
+                billingPeriod: (string) $validated['billing_period'],
+                actor: $actor,
+                action: 'activate',
+                amount: isset($validated['amount']) ? (int) $validated['amount'] : null,
+                note: isset($validated['note']) ? (string) $validated['note'] : null,
+            );
+
             $after = [
                 'plan' => $subscription->plan,
                 'status' => $subscription->status,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
                 'expires_at' => $subscription->expires_at?->toIso8601String(),
             ];
-
-            /** @var User $actor */
-            $actor = $request->user();
 
             $auditLogger->record(
                 actor: $actor,
@@ -271,6 +291,8 @@ class SubscriptionsController extends Controller
                 metadata: [
                     'billing_period' => $validated['billing_period'],
                     'administrative_override' => true,
+                    'manual_payment_id' => $payment->id,
+                    'amount' => $payment->amount,
                 ],
             );
         });
@@ -292,6 +314,8 @@ class SubscriptionsController extends Controller
     ): RedirectResponse {
         $validated = $request->validate([
             'billing_period' => ['required', 'string', Rule::in($policy->billingPeriods())],
+            'amount' => ['nullable', 'integer', 'min:0'],
+            'note' => ['nullable', 'string', 'max:255'],
         ]);
 
         DB::transaction(function () use ($request, $subscription, $service, $validated, $auditLogger): void {
@@ -305,15 +329,24 @@ class SubscriptionsController extends Controller
             $service->renewCloud($subscription, $validated['billing_period']);
             $subscription->refresh();
 
+            /** @var User $actor */
+            $actor = $request->user();
+
+            $payment = $service->recordManualPayment(
+                subscription: $subscription,
+                billingPeriod: (string) $validated['billing_period'],
+                actor: $actor,
+                action: 'renew',
+                amount: isset($validated['amount']) ? (int) $validated['amount'] : null,
+                note: isset($validated['note']) ? (string) $validated['note'] : null,
+            );
+
             $after = [
                 'plan' => $subscription->plan,
                 'status' => $subscription->status,
                 'starts_at' => $subscription->starts_at?->toIso8601String(),
                 'expires_at' => $subscription->expires_at?->toIso8601String(),
             ];
-
-            /** @var User $actor */
-            $actor = $request->user();
 
             $auditLogger->record(
                 actor: $actor,
@@ -327,6 +360,8 @@ class SubscriptionsController extends Controller
                 metadata: [
                     'billing_period' => $validated['billing_period'],
                     'administrative_override' => true,
+                    'manual_payment_id' => $payment->id,
+                    'amount' => $payment->amount,
                 ],
             );
         });

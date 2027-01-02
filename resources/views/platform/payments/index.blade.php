@@ -277,7 +277,13 @@
 
                                 {{-- Provider --}}
                                 <td class="py-3.5 px-4 text-slate-600 dark:text-slate-400 uppercase text-[11px] font-bold">
-                                    {{ $payment->provider }}
+                                    @if($payment->isManual())
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold normal-case bg-sky-50 dark:bg-sky-950/60 text-sky-700 dark:text-sky-300 border border-sky-200/70 dark:border-sky-800/60">
+                                            Manual Admin
+                                        </span>
+                                    @else
+                                        {{ $payment->provider }}
+                                    @endif
                                 </td>
 
                                 {{-- Dibayar --}}
