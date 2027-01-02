@@ -253,3 +253,30 @@ Kasir maupun Owner dapat mendorong transaksi dengan channel tertentu:
 - [ ] Checkout di Mobile dengan channel **GrabFood** mengabaikan `promo_price`, menerapkan harga tier, dan mengirim `price_tier_sync_id` + `price_tier_name`.
 - [ ] Login sebagai **Kasir** (`cashier_safe`) berhasil push transaksi GrabFood ke `/api/sync/push` (HTTP `200`) dan muncul dengan badge **GrabFood** di Dashboard Transaksi & Laporan Web.
 - [ ] Mode **Offline**: kasir tetap dapat berpindah antara Outlet / GrabFood / GoFood, menyelesaikan transaksi, mencetak struk dengan label channel, lalu sinkron otomatis saat online kembali.
+
+---
+
+## 7. Mobile REST API Manajemen Tingkatan Harga (`auth:sanctum` + token `mobile`)
+
+Selain jalur sinkronisasi offline (`/api/sync/pull` & `/api/sync/push`), tersedia endpoint REST langsung untuk layar manajemen **Tingkatan Harga** di POS Mobile:
+
+| Method | Endpoint | Akses | Fungsi |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/mobile/businesses/{business}/price-tiers` | Semua anggota bisnis | Daftar tingkatan harga aktif (`data`) + template cepat (`presets`) |
+| `POST` | `/api/mobile/businesses/{business}/price-tiers` | Owner (`PRODUCTS_MANAGE`) | Tambah tingkatan harga baru (`201 Created`) |
+| `PATCH` | `/api/mobile/businesses/{business}/price-tiers/{priceTier}` | Owner (`PRODUCTS_MANAGE`) | Ubah nama, kode, markup (`none`/`percent`/`fixed`), pembulatan, urutan |
+| `PATCH` | `/api/mobile/businesses/{business}/price-tiers/{priceTier}/toggle` | Owner (`PRODUCTS_MANAGE`) | Aktifkan / nonaktifkan tingkatan harga |
+| `DELETE` | `/api/mobile/businesses/{business}/price-tiers/{priceTier}` | Owner (`PRODUCTS_MANAGE`) | Hapus (soft-delete) tingkatan harga & bersihkan override produknya |
+| `PUT` | `/api/mobile/businesses/{business}/products/{product}/tier-prices` | Owner (`PRODUCTS_MANAGE`) | Simpan/hapus override harga manual produk per tingkatan |
+
+### Contoh Body `PUT /api/mobile/businesses/{business}/products/{product}/tier-prices`
+```json
+{
+  "outlet_id": 2,
+  "tier_prices": [
+    { "price_tier_id": 1, "price": 27500 },
+    { "price_tier_id": 2, "price": null }
+  ]
+}
+```
+*(Kirim `"price": null` untuk menghapus override manual dan kembali ke rumus markup otomatis. Format map `{ "1": 27500, "2": null }` juga didukung.)*

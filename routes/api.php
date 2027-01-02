@@ -8,16 +8,19 @@ use App\Http\Controllers\Api\GoogleAuthController;
 use App\Http\Controllers\Api\ManualRegistrationController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\MobileAuthController;
+use App\Http\Controllers\Api\MobileBusinessMembersController;
 use App\Http\Controllers\Api\MobileBusinessReceiptController;
 use App\Http\Controllers\Api\MobileBusinessTaxController;
 use App\Http\Controllers\Api\MobileCashierCodeAuthController;
 use App\Http\Controllers\Api\MobileContextController;
 use App\Http\Controllers\Api\MobileDeviceController;
 use App\Http\Controllers\Api\MobileDevicePairingController;
+use App\Http\Controllers\Api\MobilePriceTiersController;
 use App\Http\Controllers\Api\MobileSubscriptionCheckoutController;
 use App\Http\Controllers\Api\MobileSubscriptionPaymentsController;
 use App\Http\Controllers\Api\MobileSubscriptionPlansController;
 use App\Http\Controllers\Api\MobileUnitsController;
+use App\Http\Controllers\Api\MobileVersionController;
 use App\Http\Controllers\Api\PasswordRecoveryController;
 use App\Http\Controllers\Api\SyncController;
 use App\Http\Middleware\EnsureMobileSanctumToken;
@@ -52,6 +55,10 @@ Route::post('/v2/auth/otp/resend', [ManualRegistrationController::class, 'resend
 Route::post('/webhooks/midtrans', MidtransWebhookController::class)
     ->middleware('throttle:60,1');
 
+// Public mobile version / force-update check (no auth required)
+Route::get('/mobile/version', [MobileVersionController::class, 'show'])
+    ->middleware('throttle:60,1');
+
 Route::middleware(['auth:sanctum', EnsureMobileSanctumToken::class])->group(function () {
     Route::get('/v2/auth/me', [MobileAuthController::class, 'me']);
     Route::delete('/v2/auth/logout', [MobileAuthController::class, 'logout']);
@@ -73,6 +80,25 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/mobile/context', [MobileContextController::class, 'context']);
     Route::patch('/mobile/businesses/{business}/tax-settings', [MobileBusinessTaxController::class, 'update']);
     Route::patch('/mobile/businesses/{business}/receipt-settings', [MobileBusinessReceiptController::class, 'update']);
+    Route::get('/mobile/businesses/{business}/members', [MobileBusinessMembersController::class, 'index']);
+    Route::post('/mobile/businesses/{business}/members/{user}/login-code', [MobileBusinessMembersController::class, 'issueLoginCode'])
+        ->middleware('throttle:20,1');
+    Route::post('/mobile/businesses/{business}/invitations', [MobileBusinessMembersController::class, 'invite'])
+        ->middleware('throttle:20,1');
+    Route::patch('/mobile/businesses/{business}/members/{user}/role', [MobileBusinessMembersController::class, 'updateRole']);
+    Route::delete('/mobile/businesses/{business}/members/{user}', [MobileBusinessMembersController::class, 'destroy']);
+
+    // Mobile Price Tiers CRUD & per-product overrides
+    Route::get('/mobile/businesses/{business}/price-tiers', [MobilePriceTiersController::class, 'index']);
+    Route::post('/mobile/businesses/{business}/price-tiers', [MobilePriceTiersController::class, 'store']);
+    Route::patch('/mobile/businesses/{business}/price-tiers/{priceTier}', [MobilePriceTiersController::class, 'update'])
+        ->whereNumber('priceTier');
+    Route::patch('/mobile/businesses/{business}/price-tiers/{priceTier}/toggle', [MobilePriceTiersController::class, 'toggle'])
+        ->whereNumber('priceTier');
+    Route::delete('/mobile/businesses/{business}/price-tiers/{priceTier}', [MobilePriceTiersController::class, 'destroy'])
+        ->whereNumber('priceTier');
+    Route::put('/mobile/businesses/{business}/products/{product}/tier-prices', [MobilePriceTiersController::class, 'syncProductTierPrices'])
+        ->whereNumber('product');
     Route::post('/mobile/devices', [MobileDeviceController::class, 'store']);
     // Kasir pairing: kode verifikasi 4 digit dari dashboard (berlaku 30 menit).
     Route::post('/mobile/devices/pair', [MobileDevicePairingController::class, 'pair'])
